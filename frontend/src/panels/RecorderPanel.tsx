@@ -170,10 +170,14 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
           <div className="dm-transcript-edit">
             <textarea className="dm-transcript" rows={6} value={draft} aria-label="Уреди транскрипт"
                       onChange={(e) => setDraft(e.target.value)} />
-            <small className="dm-hint">Поправете само погрешно препознаени зборови. Оригиналот останува во DOCX.</small>
-            <button type="button" className="dm-btn dm-btn-primary" disabled={!draft.trim()}
-                    onClick={() => { onEdit?.(draft.trim()); setDraft(null); }}>Зачувај</button>
-            <button type="button" className="dm-btn" onClick={() => setDraft(null)}>Откажи</button>
+            <div className="dm-transcript-edit-bar">
+              <small className="dm-hint">Поправете само погрешно препознаени зборови. Оригиналот останува во DOCX.</small>
+              <span className="dm-transcript-edit-actions">
+                <button type="button" className="dm-btn" onClick={() => setDraft(null)}>Откажи</button>
+                <button type="button" className="dm-btn dm-btn-primary" disabled={!draft.trim()}
+                        onClick={() => { onEdit?.(draft.trim()); setDraft(null); }}>Зачувај</button>
+              </span>
+            </div>
           </div>
         ) : (
         <div className="dm-transcript" aria-live="polite">

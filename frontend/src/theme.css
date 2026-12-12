@@ -194,3 +194,10 @@ img, video, canvas, pre, table { max-width: 100%; }
   .dm-demo-chip { display: none; }
   .dm-page { padding: 12px 12px 28px; }
 }
+
+/* transcript edit: full-width field, hint and actions on one line below it */
+.dm-transcript-edit { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dm-transcript-edit textarea.dm-transcript { width: 100%; min-height: 140px; resize: vertical; font: inherit; line-height: 1.6; }
+.dm-transcript-edit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dm-transcript-edit-bar .dm-hint { flex: 1 1 220px; margin: 0; }
+.dm-transcript-edit-actions { display: flex; gap: 8px; margin-left: auto; }
