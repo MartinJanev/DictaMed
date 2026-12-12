@@ -13,11 +13,13 @@ export default function App() {
   const [reportSource, setReportSource] = useState<ReportOrigin>();
   const [facts, setFacts] = useState<Fact[]>([]);
   const [injectError, setInjectError] = useState(false);
+  const [selected, setSelected] = useState<[number, number] | null>(null); // clicked fact's evidence span
   const [error, setError] = useState("");
 
   async function onTranscript(t: string, source: TranscriptSource = "live") {
     setTranscript(t);
     setTranscriptSource(source);
+    setSelected(null);
     setReport(null);
     setReportSource(undefined);
     setFacts([]);
@@ -34,7 +36,10 @@ export default function App() {
   useEffect(() => {
     if (!report) return;
     post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError })
-      .then((r) => setFacts(r.facts))
+      .then((r) => {
+        setFacts(r.facts);
+        setSelected(null); // a span from the old facts may point at a different sentence
+      })
       .catch((e) => setError(String(e)));
   }, [transcript, report, injectError]);
 
@@ -43,7 +48,7 @@ export default function App() {
       <h1>ДиктаМед Guard</h1>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
-        <RecorderPanel transcript={transcript} onTranscript={onTranscript} />
+        <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
         <ReportPanel report={report} source={reportSource} onChange={setReport} />
         <EvidencePanel
           transcript={transcript}
@@ -52,6 +57,7 @@ export default function App() {
           transcriptSource={transcriptSource}
           injectError={injectError}
           onInjectError={setInjectError}
+          onSelect={setSelected}
         />
       </div>
     </main>

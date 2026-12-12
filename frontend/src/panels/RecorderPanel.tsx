@@ -4,8 +4,11 @@ import type { Sample, Transcript, TranscriptSource } from "../api";
 
 const MAX_SECONDS = 60; // backend answers 413 beyond this (routers/transcribe.py)
 
+type Span = [number, number];
+
 interface Props {
   transcript: string;
+  highlight?: Span | null; // evidence of the fact clicked in EvidencePanel; spans index the original transcript
   // `source` is optional so App.tsx can keep `(t: string) => void`; pass it on to label cached results.
   onTranscript: (t: string, source?: TranscriptSource) => void;
 }
@@ -16,7 +19,7 @@ async function postTranscribe(form: FormData): Promise<Transcript> {
   return r.json();
 }
 
-export default function RecorderPanel({ transcript, onTranscript }: Props) {
+export default function RecorderPanel({ transcript, highlight = null, onTranscript }: Props) {
   const [samples, setSamples] = useState<Sample[]>([]);
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -90,6 +93,9 @@ export default function RecorderPanel({ transcript, onTranscript }: Props) {
   return (
     <section>
       <h2>Транскрипт</h2>
+      <p>
+        <small>Диктирајте по прегледот. Снимање разговор за време на прегледот не е поддржано.</small>
+      </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {recording ? (
           <button onClick={stopRecording}>⏹ Стоп</button>
@@ -122,7 +128,17 @@ export default function RecorderPanel({ transcript, onTranscript }: Props) {
           </small>
         </p>
       )}
-      <p>{transcript}</p>
+      <p>
+        {highlight && highlight[0] < highlight[1] && highlight[1] <= transcript.length ? (
+          <>
+            {transcript.slice(0, highlight[0])}
+            <mark>{transcript.slice(highlight[0], highlight[1])}</mark>
+            {transcript.slice(highlight[1])}
+          </>
+        ) : (
+          transcript
+        )}
+      </p>
     </section>
   );
 }

@@ -18,11 +18,12 @@ interface Props {
   transcriptSource?: TranscriptSource; // "cached" -> DOCX says "Извор: кеширан пример"
   injectError: boolean;
   onInjectError: (v: boolean) => void;
+  onSelect?: (span: [number, number] | null) => void; // click on a fact -> highlight its evidence (null: none)
 }
 
 const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитно нема)" : String(v));
 
-export default function EvidencePanel({ transcript, report, facts, transcriptSource = "live", injectError, onInjectError }: Props) {
+export default function EvidencePanel({ transcript, report, facts, transcriptSource = "live", injectError, onInjectError, onSelect }: Props) {
   const [doctor, setDoctor] = useState("");
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const [sha, setSha] = useState("");
@@ -78,7 +79,12 @@ export default function EvidencePanel({ transcript, report, facts, transcriptSou
       )}
       <ul>
         {facts.map((f) => (
-          <li key={f.field} style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8 }}>
+          <li
+            key={f.field}
+            onClick={() => onSelect?.(f.span ?? null)}
+            title={f.span ? "Прикажи го доказот во транскриптот" : undefined}
+            style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8, cursor: f.span ? "pointer" : "default" }}
+          >
             <b>{f.field}</b>: {show(f.value)}{f.unit && ` ${f.unit}`} — {f.status}
             {f.evidence && <div><small>„{f.evidence}“</small></div>}
             {f.reason && f.status !== "SUPPORTED" && <div><small style={{ color: COLOR[f.status] }}>{f.reason}</small></div>}
