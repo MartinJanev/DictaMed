@@ -40,7 +40,7 @@ export default function EvidencePanel({ transcript, report, facts, injectError, 
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, injected_error: injectError, doctor, acknowledged }),
+      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : "live", doctor, acknowledged }),
     });
     if (!r.ok) return setError(`/export: ${r.status} ${await r.text()}`);
     setSha(r.headers.get("X-SHA256") ?? "");
@@ -58,13 +58,13 @@ export default function EvidencePanel({ transcript, report, facts, injectError, 
         <input type="checkbox" checked={injectError} onChange={(e) => onInjectError(e.target.checked)} />
         Внеси грешка (симулирана, само за демо)
       </label>
+      {injectError && (
+        <p><mark>СИМУЛИРАНА ГРЕШКА: резултатите се означени source: injected</mark></p>
+      )}
       <ul>
         {facts.map((f) => (
           <li key={f.field} style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8 }}>
-            <b>{f.field}</b>: {show(f.value)} — {f.status}
-            {f.source === "injected" && (
-              <mark style={{ marginLeft: 6 }}>СИМУЛИРАНА ГРЕШКА</mark>
-            )}
+            <b>{f.field}</b>: {show(f.value)}{f.unit && ` ${f.unit}`} — {f.status}
             {f.evidence && <div><small>„{f.evidence}“</small></div>}
             {f.reason && f.status !== "SUPPORTED" && <div><small style={{ color: COLOR[f.status] }}>{f.reason}</small></div>}
             {f.status !== "SUPPORTED" && (

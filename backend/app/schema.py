@@ -14,35 +14,50 @@ class Status(str, Enum):
     REVIEW_REQUIRED = "REVIEW_REQUIRED"
 
 
+Source = Literal["live", "cached", "injected"]
+
+
 # None = not mentioned; False / [] = explicitly none ("нема температура", "без алергии").
+class Medication(BaseModel):
+    name: str
+    dose: float | None = None
+    unit: str | None = None  # "mg", "ml", "IU"
+    frequency: str | None = None  # "2 пати дневно"
+
+
 class Report(BaseModel):
     symptoms: list[str] | None = None
     duration_days: int | None = None
-    fever: bool | None = None
-    spo2: int | None = None
-    pulse: int | None = None  # удари/мин
-    blood_pressure: str | None = None  # "120/80"
-    temperature: float | None = None  # °C
-    allergies: list[str] | None = None
+    fever: bool | None = None  # False = "нема температура"
+    temperature_c: float | None = None  # measured value
+    spo2: int | None = None  # %
+    pulse_bpm: int | None = None
+    bp_systolic: int | None = None  # mmHg
+    bp_diastolic: int | None = None  # mmHg
+    allergies: list[str] | None = None  # [] = "нема алергии"
+    medications: list[Medication] | None = None
+    recommendations: list[str] | None = None
+    follow_up_days: int | None = None
     diagnosis: str | None = None  # only if the doctor said it
     therapy: str | None = None  # only if the doctor said it
 
 
 class Fact(BaseModel):
-    field: str  # "spo2", "allergies[0]"
+    field: str  # "spo2", "allergies[0]", "medications[0].dose"
     value: str | int | float | bool | list[str] | None  # [] = "explicitly none"
+    unit: str | None = None
     status: Status
     evidence: str | None = None  # sentence from the transcript
     span: tuple[int, int] | None = None
     reason: str | None = None  # why CONTRADICTED or REVIEW_REQUIRED
-    source: Literal["injected"] | None = None  # set when "Внеси грешка" changed this fact
 
 
 class ReportResponse(BaseModel):
     transcript: str
     report: Report
     facts: list[Fact]
-    injected_error: bool = False
+    source: Source = "live"
+    acknowledged: list[str] = []  # fields the doctor explicitly confirmed
 
 
 # --- request/response bodies for the 4 endpoints ---
@@ -59,8 +74,8 @@ class VerifyRequest(BaseModel):
 
 class VerifyResponse(BaseModel):
     facts: list[Fact]
+    source: Source = "live"  # "injected" when "Внеси грешка" changed the report
 
 
 class ExportRequest(ReportResponse):  # facts are re-verified on the server; the client's are ignored
     doctor: str
-    acknowledged: list[str] = []  # fields the doctor confirmed ("Потврдувам"); every non-SUPPORTED fact must be here

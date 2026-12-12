@@ -23,11 +23,16 @@ NUM = {
 }
 _W = "|".join(sorted(NUM, key=len, reverse=True))
 NUM_RUN = re.compile(rf"\b(?:{_W})(?:\s+(?:и\s+)?(?:{_W}))*\b")  # "деведесет и шест"
-UNITS = [(r"\bмилиграм\w*", "mg"), (r"\bпроцент\w*", "%")]
+UNITS = [(r"\bмилиграм\w*", "mg"), (r"\bмикрограм\w*", "mcg"), (r"\bграм\w*", "g"),
+         (r"\bмилилитр\w*", "ml"), (r"\bпроцент\w*", "%")]
 NEGATIONS = {"нема", "не", "без", "негира", "негативен", "негативна"}
 
 N = r"\d+(?:[.,]\d+)?"
-DOSE = re.compile(rf"\b({N})\s*(mg|mcg|g|ml)\b")
+DOSE = re.compile(rf"\b({N})\s*(mg|mcg|g|ml|iu)\b")
+# ponytail: small dictionary, extend per specialty as DictaMed-MK grows.
+DRUGS = ["пеницилин", "амоксицилин", "азитромицин", "цефтриаксон", "аспирин", "бисопролол", "метопролол",
+         "амлодипин", "лизиноприл", "аторвастатин", "варфарин", "клопидогрел", "парацетамол", "ибупрофен",
+         "диклофенак", "трамадол", "метформин", "инсулин", "омепразол", "пантопразол", "салбутамол"]
 
 
 def param(keyword: str, number: str, unit: str) -> str:
@@ -35,16 +40,26 @@ def param(keyword: str, number: str, unit: str) -> str:
     return rf"\b(?:{keyword})\w*(?:\s+[^\s\d]\S*){{0,4}}\s+({number})\s*(?:{unit})"
 
 
-# field -> (keyword alone, full regex). A number without its parameter is not evidence.
+# field -> (keyword alone, full regex, regex group, unit). A number without its parameter is not evidence.
+BP = param(r"притис|тензиј", r"(\d+)\s*(?:/|на)\s*(\d+)", "")  # "120 на 80" carries its own unit
 NUMERIC = {
-    "spo2": (r"сатурац|spo2", param(r"сатурац|spo2", N, "%")),
-    "pulse": (r"пулс", param(r"пулс", N, r"удар")),
-    "temperature": (r"температур", param(r"температур", N, r"степен|°")),
-    "blood_pressure": (r"притис|тензиј", param(r"притис|тензиј", r"\d+\s*(?:/|на)\s*\d+", "")),  # "120 на 80" is its own unit
-    "duration_days": (None, rf"\b({N})\s+(?:ден|дена|дни|денови)\b"),
+    "spo2": (r"сатурац|spo2", param(r"сатурац|spo2", N, "%"), 1, "%"),
+    "pulse_bpm": (r"пулс", param(r"пулс", N, r"удар"), 1, "bpm"),
+    "temperature_c": (r"температур", param(r"температур", N, r"степен|°"), 1, "°C"),
+    "bp_systolic": (r"притис|тензиј", BP, 2, "mmHg"),
+    "bp_diastolic": (r"притис|тензиј", BP, 3, "mmHg"),
+    # "кашлица пет дена" is duration; "контрола за седум дена" is follow-up.
+    "duration_days": (None, rf"^(?!.*контрол).*?\b({N})\s+(?:ден|дена|дни|денови)\b", 1, "дена"),
+    "follow_up_days": (r"контрол", param(r"контрол", N, r"ден|дни"), 1, "дена"),
 }
-# The sentence a non-numeric field is dictated in.
-ANCHOR = {"fever": r"температур|треск|фебрил", "allergies": r"алерг", "therapy": r"терапиј", "diagnosis": r"дијагноз"}
+# The sentence a non-numeric field is dictated in. A drug in an allergy sentence is not a medication.
+ANCHOR = {
+    "fever": r"температур|треск|фебрил",
+    "allergies": r"алерг",
+    "medications": rf"^(?!.*алерг).*(?:терапиј|{'|'.join(DRUGS)})",
+    "therapy": r"терапиј",
+    "diagnosis": r"дијагноз",
+}
 
 
 def flatten(report: dict) -> list[tuple[str, object]]:
@@ -98,26 +113,25 @@ def same_word(term: str, token: str) -> bool:
     return term == token or (len(term) > 3 and token.startswith(term[:max(4, len(term) - 2)]))
 
 
-def canon(x) -> object:
-    s = re.sub(r"\s*(?:/|на)\s*", "/", str(x).strip()).replace(",", ".")
-    return s if "/" in s else float(s)
+def num(x) -> float:
+    return float(str(x).replace(",", "."))
 
 
-def fact(field, value, status, s=None, reason=None) -> Fact:
-    return Fact(field=field, value=value, status=status, reason=reason,
+def fact(field, value, status, s=None, reason=None, unit=None) -> Fact:
+    return Fact(field=field, value=value, unit=unit, status=status, reason=reason,
                 evidence=s[2] if s else None, span=(s[0], s[1]) if s else None)
 
 
 def check_numeric(field, value, sents) -> Fact:
-    keyword, pattern = NUMERIC[field]
+    keyword, pattern, group, unit = NUMERIC[field]
     for s in sents:
         if m := re.search(pattern, s[3]):
-            if canon(m[1]) == canon(value):
-                return fact(field, value, Status.SUPPORTED, s)
-            return fact(field, value, Status.CONTRADICTED, s, f"транскрипт: {m[1]}")
+            if num(m[group]) == num(value):
+                return fact(field, value, Status.SUPPORTED, s, unit=unit)
+            return fact(field, value, Status.CONTRADICTED, s, f"транскрипт: {m[group]} {unit}", unit)
     if keyword and (s := find(sents, keyword)):
-        return fact(field, value, Status.REVIEW_REQUIRED, s, "параметарот е спомнат, но без бројка и единица")
-    return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот")
+        return fact(field, value, Status.REVIEW_REQUIRED, s, "параметарот е спомнат, но без бројка и единица", unit)
+    return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот", unit=unit)
 
 
 def check_fever(field, value, sents) -> Fact:
@@ -167,6 +181,35 @@ def check_entity(field, value, sents) -> Fact:
     return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот")
 
 
+def check_medication(i: int, med: dict, sents) -> list[Fact]:
+    """name: entity rule; dose: number + unit in the drug's sentence; frequency: every word there."""
+    name = check_entity(f"medications[{i}].name", med["name"], sents)
+    out = [name]
+    ok = name.status == Status.SUPPORTED
+    s = next((x for x in sents if (x[0], x[1]) == name.span), None) if ok else None  # the drug's sentence
+
+    if med.get("dose") is not None:
+        field, unit = f"medications[{i}].dose", (med.get("unit") or "").lower()
+        doses = [(num(n), u) for n, u in DOSE.findall(s[3])] if s else []
+        if not s:
+            out.append(fact(field, med["dose"], Status.UNSUPPORTED, reason="лекот не е потврден", unit=med.get("unit")))
+        elif (num(med["dose"]), unit) in doses:
+            out.append(fact(field, med["dose"], Status.SUPPORTED, s, unit=med.get("unit")))
+        elif doses:
+            said = ", ".join(f"{n:g} {u}" for n, u in doses)
+            out.append(fact(field, med["dose"], Status.CONTRADICTED, s, f"транскрипт: {said}", med.get("unit")))
+        else:
+            out.append(fact(field, med["dose"], Status.REVIEW_REQUIRED, s, "дозата не е спомната", med.get("unit")))
+
+    if med.get("frequency"):
+        field, words = f"medications[{i}].frequency", re.findall(r"\w+", normalise(med["frequency"]))
+        if s and all(w in re.findall(r"\w+", s[3]) for w in words):
+            out.append(fact(field, med["frequency"], Status.SUPPORTED, s))
+        else:
+            out.append(fact(field, med["frequency"], Status.REVIEW_REQUIRED, s, "фреквенцијата не се совпаѓа"))
+    return out
+
+
 RULES = {
     **dict.fromkeys(NUMERIC, check_numeric),
     "fever": check_fever,
@@ -177,14 +220,15 @@ RULES = {
 def missing(report: dict, sents) -> list[Fact]:
     """None = not mentioned, but the transcript mentions it."""
     out = []
-    patterns = {f: p for f, (_, p) in NUMERIC.items()} | ANCHOR
+    patterns = {f: p for f, (_, p, _, _) in NUMERIC.items()} | ANCHOR
     for field, pattern in patterns.items():
         if report.get(field) is None and (s := find(sents, pattern)):
             out.append(fact(field, None, Status.MISSING, s, "во транскриптот, а не во извештајот"))
     return out
 
 
-def check(transcript: str, report: dict, inject_error: bool) -> list[Fact]:
+def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact], bool]:
+    """-> (facts, whether an error was injected)."""
     injected = None
     if inject_error:  # simulated, for the demo: 96 -> 98, or flip a negation
         if report.get("spo2") is not None:
@@ -196,24 +240,30 @@ def check(transcript: str, report: dict, inject_error: bool) -> list[Fact]:
 
     sents = sentences(transcript)
     facts = []
-    for field, value in flatten(report):
+    for field, value in flatten({k: v for k, v in report.items() if k != "medications"}):
         rule = RULES.get(field.split("[")[0])
         f = rule(field, value, sents) if rule else fact(field, value, Status.REVIEW_REQUIRED, reason="нема правило за ова поле")
         if field == injected:
-            f.source = "injected"
+            f.reason = f"симулирана грешка; {f.reason}"
         facts.append(f)
-    return facts + missing(report, sents)
+    meds = report.get("medications")
+    if meds == []:
+        facts.append(fact("medications", [], Status.REVIEW_REQUIRED, reason="нема правило за ова поле"))
+    for i, med in enumerate(meds or []):
+        facts += check_medication(i, med, sents)
+    return facts + missing(report, sents), injected is not None
 
 
 @router.post("/verify")
 def verify(body: VerifyRequest) -> VerifyResponse:
-    return VerifyResponse(facts=check(body.transcript, body.report.model_dump(), body.inject_error))
+    facts, injected = check(body.transcript, body.report.model_dump(), body.inject_error)
+    return VerifyResponse(facts=facts, source="injected" if injected else "live")
 
 
 @router.post("/export")
 def export(body: ExportRequest):
     # Never trust the client's facts: re-verify, and every flagged fact needs the doctor's "Потврдувам".
-    facts = check(body.transcript, body.report.model_dump(), body.injected_error)
+    facts, _ = check(body.transcript, body.report.model_dump(), body.source == "injected")
     unconfirmed = [f.field for f in facts if f.status != Status.SUPPORTED and f.field not in body.acknowledged]
     if unconfirmed:
         raise HTTPException(409, f"Непотврдени полиња: {', '.join(unconfirmed)}")
@@ -225,8 +275,10 @@ def export(body: ExportRequest):
     doc = Document()
     doc.add_heading("ДиктаМед Guard — медицински извештај", 0)
     doc.add_paragraph(f"Одобрил: {body.doctor}\nДатум: {date.today().isoformat()}")
-    if body.injected_error:
+    if body.source == "injected":
         doc.add_paragraph("ВНИМАНИЕ: содржи симулирана грешка (демо).")
+    elif body.source == "cached":
+        doc.add_paragraph("Извор: кеширан пример.")
 
     table = doc.add_table(rows=1, cols=4)
     table.style = "Table Grid"
@@ -234,7 +286,7 @@ def export(body: ExportRequest):
         cell.text = title
     for f in facts:
         row = table.add_row().cells
-        row[0].text, row[1].text = f.field, str(f.value)
+        row[0].text, row[1].text = f.field, f"{f.value} {f.unit or ''}".strip()
         row[2].text = f.status.value + (" (потврдено од доктор)" if f.status != Status.SUPPORTED else "")
         row[3].text = f.evidence or f.reason or ""
 
