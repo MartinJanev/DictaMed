@@ -5,9 +5,11 @@ import type { Medication, Report } from "../api";
 import "./ReportPanel.css";
 
 import ReportSource, { type ReportOrigin } from "./ReportSource";
+import Terminology from "./Terminology";
 
 interface Props {
   report: Report | null;
+  transcript?: string;
   source?: ReportOrigin;
   onChange: (report: Report) => void;
 }
@@ -87,7 +89,7 @@ function Medicines({ value, change }: {
   </fieldset>;
 }
 
-export default function ReportPanel({ report, source, onChange }: Props) {
+export default function ReportPanel({ report, source, transcript, onChange }: Props) {
   if (!report) return <section className="dm-report">
     <h2>Извештај</h2><p>По обработката на диктатот, тука ќе можете да ги уредите наодите.</p>
   </section>;
@@ -96,6 +98,7 @@ export default function ReportPanel({ report, source, onChange }: Props) {
     <header><h2>Извештај</h2><ReportSource source={source} /></header>
     {source === "rules" && <p className="dm-warning">Проверете ги имињата и дозите на лековите со диктатот.</p>}
     <p>Секоја промена повторно се проверува. Празно поле значи дека податокот не е споменат.</p>
+    {transcript && <Terminology key={transcript} transcript={transcript} />}
     <fieldset>
       <legend>Наоди и мерења</legend>
       <ListField label="Симптоми" value={report.symptoms} change={symptoms => update({ symptoms })} />

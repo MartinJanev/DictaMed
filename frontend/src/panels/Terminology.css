@@ -1,0 +1,7 @@
+.dm-term { border-top: 1px solid #cddbe4; padding: 12px 0; overflow-wrap: anywhere; }
+.dm-term:last-child { padding-bottom: 0; }
+.dm-term .dm-term-caption { font-weight: 700; font-size: 13px; color: #704512; }
+.dm-term mark { background: #ffecb8; color: #583600; border-radius: 3px; }
+.dm-term a { color: #145988; font-size: 13px; }
+.dm-term .dm-add { margin-top: 10px; }
+.dm-term .dm-term-preview { color: #064f4c; padding: 9px 12px; background: #e0f4ee; border-radius: 8px; }

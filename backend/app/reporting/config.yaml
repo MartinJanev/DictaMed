@@ -42,5 +42,32 @@
     "омепразол",
     "пантопразол",
     "салбутамол"
-  ]
+  ],
+  "latin_names": {
+    "paracetamol": "парацетамол",
+    "ibuprofen": "ибупрофен",
+    "metformin": "метформин",
+    "penicillin": "пеницилин",
+    "aspirin": "аспирин",
+    "amoxicillin": "амоксицилин",
+    "bisoprolol": "бисопролол",
+    "amlodipine": "амлодипин",
+    "insulin": "инсулин",
+    "furosemide": "фуросемид",
+    "azithromycin": "азитромицин",
+    "ceftriaxone": "цефтриаксон",
+    "metoprolol": "метопролол",
+    "lisinopril": "лизиноприл",
+    "atorvastatin": "аторвастатин",
+    "warfarin": "варфарин",
+    "clopidogrel": "клопидогрел",
+    "diclofenac": "диклофенак",
+    "tramadol": "трамадол",
+    "omeprazole": "омепразол",
+    "pantoprazole": "пантопразол",
+    "salbutamol": "салбутамол",
+    "bronchitis": "бронхитис",
+    "asthma": "астма",
+    "pneumonia": "пневмонија"
+  }
 }
