@@ -113,7 +113,18 @@ export default function EvidencePanel({
       </ul>
       {doctorProfile
         ? <p style={{ whiteSpace: "pre-line" }}><small>{doctorProfile}</small></p>
-        : <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />}
+        : (
+          <label style={{ display: "block" }}>
+            <small>Лекар и термин (се пишува во DOCX)</small>
+            <textarea
+              rows={3}
+              style={{ display: "block", width: "100%", boxSizing: "border-box" }}
+              placeholder={"д-р Име Презиме\nУстанова, одделение\nТермин: датум и час"}
+              value={doctor}
+              onChange={(e) => setDoctor(e.target.value)}
+            />
+          </label>
+        )}
       <button disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
       </button>

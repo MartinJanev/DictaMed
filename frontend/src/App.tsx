@@ -6,8 +6,6 @@ import ReportPanel from "./panels/ReportPanel";
 import { loadReport, type ReportOrigin } from "./panels/ReportSource";
 import EvidencePanel from "./panels/EvidencePanel";
 import DocumentPanel from "./panels/DocumentPanel";
-import DoctorProfile from "./panels/DoctorProfile";
-import { approvalLine, type Assignment } from "./doctors";
 
 export default function App() {
   const [transcript, setTranscript] = useState("");
@@ -18,7 +16,6 @@ export default function App() {
   const [injectError, setInjectError] = useState(false);
   const [selected, setSelected] = useState<[number, number] | null>(null); // clicked fact's evidence span
   const [error, setError] = useState("");
-  const [profile, setProfile] = useState<Assignment | null>(null); // 2.4: demo profile, none until the doctor picks one
 
   async function onTranscript(t: string, source: TranscriptSource = "live") {
     setTranscript(t);
@@ -51,7 +48,6 @@ export default function App() {
     <main style={{ fontFamily: "system-ui", padding: 16 }}>
       <h1>ДиктаМед Guard</h1>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-      <DoctorProfile value={profile} onChange={setProfile} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
         <div>
           <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
@@ -66,7 +62,6 @@ export default function App() {
           injectError={injectError}
           onInjectError={setInjectError}
           onSelect={setSelected}
-          doctorProfile={profile ? approvalLine(profile) || undefined : undefined}
         />
       </div>
     </main>
