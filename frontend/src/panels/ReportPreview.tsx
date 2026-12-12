@@ -61,7 +61,7 @@ function ReportPreview() {
       {report && <PreviewApproval key={JSON.stringify([doctor, revision])}
         doctor={doctor} transcript={original} report={report} source={source} />}
     </section>
-    <ReportPanel report={report} source={source}
+    <ReportPanel key={doctor} report={report} source={source} transcript={original}
       onChange={next => { setReport(next); setRevision(v => v + 1); }} />
   </main>;
 }
