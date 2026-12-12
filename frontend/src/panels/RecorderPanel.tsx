@@ -2,15 +2,22 @@
 import { useEffect, useRef, useState } from "react";
 import type { Sample, Transcript, TranscriptSource } from "../api";
 
-const SPECIALTY: Record<string, string> = {
-  pulmonology: "Пулмологија",
-  cardiology: "Кардиологија",
-  general: "Општа медицина",
-};
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const MAX_SECONDS = 300; // backend answers 413 beyond this (routers/transcribe.py)
 
 type Span = [number, number];
+
+const SPECIALTY: Record<string, string> = {
+  pulmonology: "Пулмологија", cardiology: "Кардиологија", general: "Општа медицина",
+  general_medicine: "Општа медицина", endocrinology: "Ендокринологија", neurology: "Неврологија",
+  gastroenterology: "Гастроентерологија",
+};
+
+const Mic = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+  </svg>
+);
 
 interface Props {
   transcript: string;
@@ -35,6 +42,12 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
   const chunks = useRef<Blob[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const timer = useRef<number | null>(null);
+  const marked = useRef<HTMLElement | null>(null);
+
+  // A clicked fact far below the transcript: bring its evidence into view.
+  useEffect(() => {
+    if (highlight) marked.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [highlight]);
 
   useEffect(() => {
     fetch("/samples").then((r) => r.json()).then(setSamples).catch((e) => setError(String(e)));
@@ -96,57 +109,65 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
     send(form);
   }
 
+  const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
   return (
-    <section>
-      <h2>Транскрипт</h2>
-      <p>
-        <small>Диктирајте по прегледот. Снимање разговор за време на прегледот не е поддржано.</small>
-      </p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {recording ? (
-          <button onClick={stopRecording}>⏹ Заврши снимање</button>
-        ) : (
-          <button onClick={startRecording} disabled={busy}>🎙 Започни снимање</button>
+    <section className="dm-panel dm-recorder">
+      <header className="dm-panel-head">
+        <span className="dm-step">1</span><h2>Диктат</h2>
+        {source && transcript && (
+          <span className={"dm-head-right dm-chip " + (source === "cached" ? "dm-chip-cached" : "dm-chip-live")}>
+            {source === "cached" ? "Зачуван пример" : "Whisper во живо"}
+          </span>
         )}
-        {samples.map((s) => (
-          <button key={s.id} onClick={() => trySample(s.id)} disabled={busy || recording}>
-            Пример: {SPECIALTY[s.specialty] ?? s.specialty}
-          </button>
-        ))}
+      </header>
+      <div className="dm-panel-body">
+        <p className="dm-hint">Диктирајте по прегледот, еден говорник. Разговор за време на прегледот не е поддржан.</p>
+        <div className="dm-rec-grid">
+        <div className="dm-rec-actions">
+          {recording ? (
+            <button className="dm-btn dm-btn-danger dm-btn-block" onClick={stopRecording}>Заврши снимање</button>
+          ) : (
+            <button className="dm-btn dm-btn-primary dm-btn-block" onClick={startRecording} disabled={busy}>
+              <Mic /> Започни диктат
+            </button>
+          )}
+          {recording && (
+            <div className="dm-recording" role="status">
+              <span className="dm-dot" aria-hidden="true" /> Се снима · {mmss(elapsed)} / {mmss(MAX_SECONDS)}
+            </div>
+          )}
+          {busy && <div className="dm-busy" role="status">Се транскрибира…</div>}
+          <p className="dm-samples-label">Пробни диктати (синтетички)</p>
+          <div className="dm-samples">
+            {samples.map((s) => (
+              <button className="dm-btn" key={s.id} onClick={() => trySample(s.id)} disabled={busy || recording}>
+                {SPECIALTY[s.specialty] ?? s.specialty}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="dm-rec-text">
+        <div className="dm-transcript-label">
+          <span>Транскрипт</span>
+          {highlight && <small className="dm-chip">Означен доказ</small>}
+        </div>
+        <div className="dm-transcript" aria-live="polite">
+          {!transcript ? (
+            <span className="dm-hint">Транскриптот ќе се појави тука по снимањето или по избор на пробен диктат.</span>
+          ) : highlight && highlight[0] < highlight[1] && highlight[1] <= transcript.length ? (
+            <>
+              {transcript.slice(0, highlight[0])}
+              <mark ref={marked}>{transcript.slice(highlight[0], highlight[1])}</mark>
+              {transcript.slice(highlight[1])}
+            </>
+          ) : (
+            transcript
+          )}
+        </div>
+        </div>
+        </div>
+        {error && <p role="alert" className="dm-alert" style={{ marginTop: 12 }}>{error}</p>}
       </div>
-      {recording && (
-        <p>
-          <b style={{ color: "crimson" }}>● Се снима… {mmss(elapsed)} / {mmss(MAX_SECONDS)}</b>
-          <br />
-          <small>Диктирајте, па притиснете „Заврши снимање“.</small>
-        </p>
-      )}
-      {busy && <p><b>⏳ Се обработува…</b> <small>препознавање говор (VEZILKA Whisper)</small></p>}
-      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-      {source && transcript && (
-        <p>
-          <small
-            style={{
-              padding: "2px 6px",
-              borderRadius: 4,
-              background: source === "cached" ? "#fff3cd" : "#d1e7dd",
-            }}
-          >
-            {source === "cached" ? "Кеширан излез од Whisper (пример)" : "Whisper во живо"}
-          </small>
-        </p>
-      )}
-      <p>
-        {highlight && highlight[0] < highlight[1] && highlight[1] <= transcript.length ? (
-          <>
-            {transcript.slice(0, highlight[0])}
-            <mark>{transcript.slice(highlight[0], highlight[1])}</mark>
-            {transcript.slice(highlight[1])}
-          </>
-        ) : (
-          transcript
-        )}
-      </p>
     </section>
   );
 }

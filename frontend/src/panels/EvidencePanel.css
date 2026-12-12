@@ -1,42 +1,6 @@
-/* OWNER: Member 3 (Martanac). Look only; same palette as ReportPanel.css. */
-.dm-evidence { min-width: 0; color: #173950; font: 14px/1.45 system-ui, sans-serif; }
-.dm-evidence h2 { font-size: 22px; margin: 16px 0 10px; }
-.dm-evidence .dm-check { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-block: 6px; }
-.dm-evidence input[type=checkbox] { accent-color: #086e65; width: 17px; height: 17px; margin: 0; }
-.dm-evidence input:not([type=checkbox]) {
-  font: inherit; width: 100%; box-sizing: border-box; border: 1px solid #b8cbd8; border-radius: 7px; padding: 8px; margin-block: 8px;
-}
-.dm-evidence :focus-visible { outline: 2px solid #067568; outline-offset: 2px; }
-.dm-evidence .dm-injected { background: #fff2cd; color: #774808; padding: 8px 12px; border-radius: 7px; font-weight: 650; }
-
-.dm-evidence .dm-overall { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border-left: 6px solid; }
-.dm-evidence .dm-overall small { color: #53697a; }
-.dm-evidence [data-tone=ok] { background: #eef8f5; border-color: #138476; color: #09634e; }
-.dm-evidence [data-tone=warn] { background: #fff8e0; border-color: #c99a06; color: #6b4e00; }
-.dm-evidence [data-tone=bad] { background: #fdeeee; border-color: #c0392b; color: #8e231b; }
-
-.dm-evidence .dm-facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.dm-evidence .dm-facts li {
-  --c: #138476; --bg: #eef8f5;
-  border: 1px solid #d3e1e7; border-left: 5px solid var(--c); border-radius: 10px; padding: 10px 12px; background: white;
-  overflow-wrap: anywhere;
-}
-.dm-evidence .dm-facts li:hover { background: #f8fbfd; }
-.dm-evidence [data-status=CONTRADICTED] { --c: #c0392b; --bg: #fdeeee; }
-.dm-evidence [data-status=MISSING], .dm-evidence [data-status=UNSUPPORTED] { --c: #b76c0b; --bg: #fff1e0; }
-.dm-evidence [data-status=REVIEW_REQUIRED] { --c: #a07a00; --bg: #fff8e0; }
-.dm-evidence .dm-fact-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
-.dm-evidence .dm-badge { color: var(--c); background: var(--bg); padding: 3px 10px; border-radius: 14px; font-weight: 650; font-size: 13px; }
-.dm-evidence .dm-fact-head code { color: #6a7f90; font-size: 11px; }
-.dm-evidence .dm-evidence-text { color: #506478; font-size: 13px; font-style: italic; margin-top: 4px; }
-.dm-evidence .dm-reason { color: var(--c); font-size: 13px; margin-top: 4px; }
-
-.dm-evidence .dm-signer { white-space: pre-line; font-size: 13px; color: #506478; }
-.dm-evidence .dm-approve {
-  width: 100%; margin-top: 12px; font: inherit; font-size: 16px; font-weight: 700; color: white; background: #086e65;
-  border: 0; border-radius: 9px; padding: 12px; cursor: pointer;
-}
-.dm-evidence .dm-approve:hover:not(:disabled) { background: #065950; }
-.dm-evidence .dm-approve:disabled { background: #b8cbd8; cursor: not-allowed; }
-.dm-evidence .dm-error { color: #8e231b; background: #fdeeee; padding: 8px 12px; border-radius: 7px; }
-.dm-evidence footer { margin-top: 10px; font-size: 12px; color: #53697a; overflow-wrap: anywhere; }
+/* OWNER: Member 3 (Martanac). Only what theme.css does not cover: the typed doctor + appointment fields. */
+.dm-signer-fields { border: 1px solid var(--dm-line); border-radius: 10px; padding: 8px 12px 12px; margin: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.dm-signer-fields legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+.dm-signer-fields label { display: grid; gap: 4px; font-size: 13px; }
+.dm-signer-fields label:nth-of-type(-n+2) { grid-column: 1 / -1; }

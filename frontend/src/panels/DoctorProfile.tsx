@@ -19,7 +19,7 @@ export default function DoctorProfile({ value, onChange }: Props) {
         </span>
         <div>
           {doctor
-            ? <><strong>{doctor.specialty}</strong><small>{doctor.id} · {doctor.license} · {doctor.city}</small></>
+            ? <><strong>{doctor.name}</strong><small>{doctor.specialty} · {doctor.license} · {doctor.city}</small></>
             : <><strong>Не е избран лекар</strong><small>Изберете демо профил или внесете име при извоз.</small></>}
         </div>
         <span className="dm-profile-demo">Демо профил, не автентикација</span>

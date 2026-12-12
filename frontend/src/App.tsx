@@ -5,7 +5,9 @@ import RecorderPanel from "./panels/RecorderPanel";
 import ReportPanel from "./panels/ReportPanel";
 import { loadReport, type ReportOrigin } from "./panels/ReportSource";
 import EvidencePanel from "./panels/EvidencePanel";
+import DoctorProfile from "./panels/DoctorProfile";
 import DocumentPanel from "./panels/DocumentPanel";
+import { approvalLine, doctors, type Assignment } from "./doctors";
 
 export default function App() {
   const [transcript, setTranscript] = useState("");
@@ -16,6 +18,8 @@ export default function App() {
   const [injectError, setInjectError] = useState(false);
   const [selected, setSelected] = useState<[number, number] | null>(null); // clicked fact's evidence span
   const [error, setError] = useState("");
+  // 2.4: demo profile, not authentication. Nothing preselected (multimodal): without it the doctor types name and appointment at export.
+  const [profile, setProfile] = useState<Assignment | null>(null);
 
   async function onTranscript(t: string, source: TranscriptSource = "live") {
     setTranscript(t);
@@ -44,26 +48,54 @@ export default function App() {
       .catch((e) => setError(String(e)));
   }, [transcript, report, injectError]);
 
+  const doctor = profile ? doctors.find((d) => d.id === profile.doctorId) : undefined;
+  const today = new Date().toLocaleDateString("mk-MK", { day: "2-digit", month: "2-digit", year: "numeric" });
+
   return (
-    <main style={{ fontFamily: "system-ui", padding: 16 }}>
-      <h1>ДиктаМед Guard</h1>
-      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
-        <div>
-          <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
-          <DocumentPanel report={report} onText={(t) => onTranscript(t, "live")} />
+    <>
+      <header className="dm-topbar">
+        <div className="dm-brand">
+          <span className="dm-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M10 13l2 2 4-4" />
+            </svg>
+          </span>
+          ДиктаМед Guard<small>медицинска документација</small>
         </div>
-        <ReportPanel report={report} source={reportSource} onChange={setReport} />
-        <EvidencePanel
-          transcript={transcript}
-          report={report}
-          facts={facts}
-          transcriptSource={transcriptSource}
-          injectError={injectError}
-          onInjectError={setInjectError}
-          onSelect={setSelected}
-        />
-      </div>
-    </main>
+        <nav aria-label="Главно мени">
+          <span aria-current="page">Нов преглед</span>
+        </nav>
+        <div className="dm-topbar-right">
+          <span>{doctor && profile ? `${doctor.name} · ${profile.department}` : "Не е избран демо лекар"}</span>
+          <span className="dm-demo-chip">Демо, синтетички податоци</span>
+        </div>
+      </header>
+      <main className="dm-page">
+        <div className="dm-page-title">
+          <h1>Нов извештај од преглед</h1>
+          <p>{today} · Диктирајте по прегледот, проверете ги наодите и одобрете.</p>
+        </div>
+        {error && <p role="alert" className="dm-alert">{error}</p>}
+        <DoctorProfile value={profile} onChange={setProfile} />
+        <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
+        <DocumentPanel report={report} onText={(t) => onTranscript(t, "live")} />
+        <div className="dm-workspace">
+          <ReportPanel report={report} source={reportSource} transcript={transcript} onChange={setReport} />
+          <EvidencePanel
+            transcript={transcript}
+            report={report}
+            facts={facts}
+            transcriptSource={transcriptSource}
+            injectError={injectError}
+            onInjectError={setInjectError}
+            onSelect={setSelected}
+            doctorProfile={profile ? approvalLine(profile) : undefined}
+          />
+        </div>
+        <footer className="dm-footer">
+          Проверката е наспроти транскриптот, не медицинска проценка. Конечната одлука е на лекарот.
+        </footer>
+      </main>
+    </>
   );
 }
