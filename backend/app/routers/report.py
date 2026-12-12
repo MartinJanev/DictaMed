@@ -6,11 +6,12 @@ from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from openai import OpenAIError
 from pydantic import ValidationError
 
 from app import vezilka
+from app.ratelimit import RateLimit
 from app.reporting.contract import CONFIG, Draft, ReportResult
 from app.reporting.extraction import (
     REPAIR,
@@ -24,6 +25,7 @@ from app.schema import Transcript
 
 router = APIRouter()
 _team_queue = Lock()
+_live_limit = RateLimit(CONFIG["reports_per_minute"], 60)
 _CACHE = Path(__file__).resolve().parents[1] / "reporting" / "cache.json"
 
 
@@ -79,7 +81,7 @@ def _unsafe():
     return HTTPException(503, "Маскирањето не е потврдено. Текстот не е испратен до генераторот.")
 
 
-def draft_for(text: str) -> ReportResult:
+def draft_for(text: str, request: Request) -> ReportResult:
     if not text.strip() or len(text) > CONFIG["max_chars"]:
         raise HTTPException(422, "Проверете ја должината на транскриптот.")
     try:
@@ -90,6 +92,7 @@ def draft_for(text: str) -> ReportResult:
 
     if not os.environ.get("VEZILKA_API_KEY", "").strip():
         return _fallback(text, preliminary)
+    _live_limit.check(request)
     if not _team_queue.acquire(blocking=False):
         raise HTTPException(429, "Во тек е друго барање. Обидете се повторно.")
     try:
@@ -114,9 +117,9 @@ def draft_for(text: str) -> ReportResult:
 
 @router.post("/report")
 def report(
-    body: Transcript, response: Response, include_meta: bool = False
+    body: Transcript, request: Request, response: Response, include_meta: bool = False
 ) -> Draft | ReportResult:
-    result = draft_for(body.transcript)
+    result = draft_for(body.transcript, request)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Report-Source"] = result.source
     response.headers["X-Injected-Error"] = str(result.injected_error).lower()

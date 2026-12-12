@@ -24,8 +24,41 @@ EMPTY = dict.fromkeys(Report.model_fields)
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
+    endpoint._live_limit.reset()
     monkeypatch.delenv("VEZILKA_API_KEY", raising=False)
     monkeypatch.setattr(endpoint.vezilka, "client", None)
+
+
+def test_split_drug_keeps_original_evidence():
+    text = "Терапија би сопролол 5 милиграми."
+    data = request(text).json()
+    assert data["source"] == "rules"
+    assert data["report"]["medications"] == [
+        {"name": "бисопролол", "dose": 5, "unit": "mg", "frequency": None}
+    ]
+    assert data["report"]["therapy"] == "би сопролол 5 mg"
+    facts = client.post("/verify", json={"transcript": text, "report": data["report"]}).json()[
+        "facts"
+    ]
+    assert any(f["field"] == "therapy" and f["status"] == "REVIEW_REQUIRED" for f in facts)
+    assert rules("Не зема би сопролол.").medications is None
+    assert rules("Зема би сопроло 5 mg.").medications is None
+    assert rules("Алергија на би сопролол.").medications is None
+
+
+def test_live_limit_per_ip(gateway):
+    calls = gateway(*([{"entities": []}, EMPTY] * 6))
+    for _ in range(5):
+        assert request("Диктат.").status_code == 200
+    blocked = request("Диктат.")
+    assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
+    assert len(calls) == 10
+    assert (
+        client.post(
+            "/report", json={"transcript": "Диктат."}, headers={"X-Forwarded-For": "192.0.2.4"}
+        ).status_code
+        == 200
+    )
 
 
 @pytest.fixture
@@ -314,3 +347,26 @@ def test_no_missing_or_duplicate_keys():
         validate_draft("{}", "Има симптом.")
     with pytest.raises(ValueError):
         validate_draft('{"fever":true,' + json.dumps(EMPTY)[1:], "Текст.")
+
+
+def test_edit_rechecks_original_transcript_and_cached_export():
+    from io import BytesIO
+
+    from docx import Document
+
+    sample = client.post("/transcribe", data={"sample_id": "DM_001"}).json()
+    draft = client.post("/report", json=sample).json()
+    for spo2, status in [(96, "SUPPORTED"), (98, "CONTRADICTED"), (96, "SUPPORTED")]:
+        body = {"transcript": sample["transcript"], "report": {**draft, "spo2": spo2}}
+        facts = client.post("/verify", json=body).json()["facts"]
+        assert next(f["status"] for f in facts if f["field"] == "spo2") == status
+        doc = client.post(
+            "/export", json={**body, "doctor": "Демо", "facts": facts, "source": sample["source"]}
+        )
+        if spo2 == 98:
+            assert doc.status_code == 409
+        else:
+            assert doc.status_code == 200
+            assert any(
+                "Извор: кеширан пример" in p.text for p in Document(BytesIO(doc.content)).paragraphs
+            )
