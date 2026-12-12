@@ -91,7 +91,6 @@ def gap(reason):
     return pytest.mark.xfail(strict=True, reason=f"verify.py (Member 3): {reason}")
 
 
-@gap("an omitted second symptom is not flagged and export is allowed")
 def test_omitted_symptom_is_flagged_and_blocks_export():
     text, report = "Пациентот има кашлица и главоболка.", {**EMPTY, "symptoms": ["кашлица"]}
     found = facts(text, **report)
@@ -100,7 +99,6 @@ def test_omitted_symptom_is_flagged_and_blocks_export():
     assert client.post("/export", json=body).status_code == 409
 
 
-@gap("an omitted „болки во грлото“ (not in the symptom list) is not flagged")
 def test_omitted_throat_pain_is_flagged():
     found = facts("Пациентот има сува кашлица и болки во грлото.", symptoms=["кашлица"])
     assert any(f["field"].startswith("symptoms") and f["status"] != "SUPPORTED" for f in found)

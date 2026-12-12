@@ -27,7 +27,7 @@ _W = "|".join(sorted(NUM, key=len, reverse=True))
 NUM_RUN = re.compile(rf"\b(?:{_W})(?:\s+(?:и\s+)?(?:{_W}))*\b")  # "деведесет и шест"
 UNITS = [(r"\bмилиграм\w*", "mg"), (r"\bмикрограм\w*", "mcg"), (r"\bграм\w*", "g"),
          (r"\bмилилитр\w*", "ml"), (r"\bпроцент\w*", "%")]
-NEGATIONS = {"нема", "не", "без", "негира", "негативен", "негативна"}
+NEGATIONS = {"нема", "не", "без", "негира", "негативен", "негативна", "исклучува", "исклучен", "исклучена"}
 
 N = r"\d+(?:[.,]\d+)?"
 DOSE = re.compile(rf"\b({N})\s*(mg|mcg|g|ml|iu)\b")
@@ -125,6 +125,7 @@ def normalise(text: str) -> str:
     t = re.sub(r"\b(\d+)\s+недел\w*", lambda m: f"{int(m[1]) * 7} дена", t)
     t = re.sub(r"\b(\d+)\s+месец\w*", lambda m: f"{int(m[1]) * 30} дена", t)
     t = re.sub(r"\bод\s+вчера\b", "од 1 ден", t)  # "повраќа од вчера" = duration 1 day
+    t = re.sub(r"\bне\s+станува\s+збор\s+за\b", "не", t)  # „не станува збор за пневмонија“ = negated
     for pat, unit in UNITS:
         t = re.sub(pat, unit, t)
     return t
@@ -249,7 +250,7 @@ def check_entity(field, value, sents) -> Fact:
     tokens = re.findall(r"\w+", s[3])
     hits = sum(any(same_word(t, tok) for tok in tokens) for t in terms)
     if terms and hits == len(terms):
-        if base in ("symptoms", "therapy", "medications") and negated(s[3], re.escape(terms[0][:max(4, len(terms[0]) - 2)])):
+        if base in ("symptoms", "therapy", "medications", "diagnosis", "recommendations") and negated(s[3], re.escape(terms[0][:max(4, len(terms[0]) - 2)])):
             return fact(field, value, Status.CONTRADICTED, s, "негирано во транскриптот")
         if base == "therapy" and (sus := suspect_drug(str(value))):
             return fact(field, value, Status.REVIEW_REQUIRED, s,
@@ -336,6 +337,26 @@ def missing(report: dict, sents) -> list[Fact]:
     return out
 
 
+def left_out(field: str, values: list, pattern: str, sents) -> list[Fact]:
+    """A dictated term no reported value covers: „кашлица и главоболка“ -> [кашлица] misses главоболка.
+
+    A referral („упат кај пулмолог“) is covered by its target, the next long word. One MISSING per sentence.
+    ponytail: stem match only; a synonym the report uses („диспнеа“ for „отежнато дишење“) is a false alarm.
+    """
+    have = [w for v in values for w in re.findall(r"\w+", normalise(str(v)))]
+    out = []
+    for s in sents:
+        toks = re.findall(r"\w+", s[3])
+        for i, tok in enumerate(toks):
+            if not re.search(pattern, tok) or NEGATIONS & set(toks[max(0, i - 3):i]):
+                continue
+            term = next((t for t in toks[i + 1:] if len(t) > 3), tok) if tok.startswith("упат") else tok
+            if not any(same_word(w, term) or same_word(term, w) for w in have):
+                out.append(fact(field, None, Status.MISSING, s, f"„{term}“ во транскриптот, а не во извештајот"))
+                break
+    return out
+
+
 # Clinical plausibility: illustrative, NOT clinically validated. Flags a matching but implausible value for review.
 # ponytail: a few ranges + one drug class; extend with a clinician, never auto-correct.
 RANGE = {"spo2": (50, 100), "temperature_c": (34, 43), "pulse_bpm": (30, 220),
@@ -389,6 +410,9 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
     for i, med in enumerate(meds or []):
         facts += check_medication(i, med, said)
     plausible(facts, report)
+    for field, pattern in (("symptoms", SYMPTOM), ("recommendations", r"упат|хоспитализ")):
+        if report.get(field):  # None and [] are handled by missing() and check_entity
+            facts += left_out(field, report[field], pattern, said)
     return facts + missing(report, sents), injected is not None
 
 
