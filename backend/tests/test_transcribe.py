@@ -124,3 +124,13 @@ def test_whisper_busy_is_503(monkeypatch):
         assert r.json()["source"] == "cached"
     finally:
         tr.WHISPER_SLOT.release()
+
+
+def test_spoofed_forwarded_for_does_not_bypass_the_limit(monkeypatch):
+    # The client writes the left part of X-Forwarded-For; RepoRun's proxy appends the real address.
+    monkeypatch.setattr(tr, "whisper", lambda p: "ок")
+    monkeypatch.setattr(tr.LIVE_LIMIT, "limit", 2)
+    audio = tone(1)
+    codes = [client.post("/transcribe", files={"audio": ("a.webm", audio, "audio/webm")},
+                         headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7"}).status_code for i in range(3)]
+    assert codes == [200, 200, 429]
