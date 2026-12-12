@@ -1,11 +1,11 @@
 # ДиктаМед Guard
 
-Full plan: `docs/ДиктаМед Guard — документација за почеток (AJ HACK 2026)_final_final.pdf`.
+Full plan: `docs/ДиктаМед Guard — документација за почеток (AJ HACK 2026).md`.
 
 ## Run locally
 
 ```sh
-export VEZILKA_API_KEY=...            # never commit it
+# Keys go in a repo-root .env (gitignored): VEZILKA_API_KEY=... — app/vezilka.py loads it
 python -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
 cd backend && ../.venv/bin/uvicorn app.main:app --reload   # :8000
 cd frontend && npm install && npm run dev                  # :5173, proxies the API to :8000
