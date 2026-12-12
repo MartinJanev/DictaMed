@@ -70,6 +70,8 @@ def gateway(monkeypatch):
         assert req.url.path == "/v1/chat/completions"
         seen.append(json.loads(req.content))
         result = replies.pop(0)
+        if isinstance(result, Exception):
+            raise result
         if isinstance(result, int):
             return httpx.Response(result, json={"error": {"message": "private gateway details"}})
         content = result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)
@@ -109,6 +111,7 @@ def test_flat_response_compatible_with_verify(case, gateway):
     assert res.status_code == 200 and res.json() == gold
     assert res.headers["cache-control"] == "no-store"
     assert res.headers["x-report-source"] == "live" and res.headers["x-injected-error"] == "false"
+    assert "x-report-fallback" not in res.headers
     assert [c["model"] for c in calls] == [CONFIG["ner_model"], CONFIG["report_model"]]
     assert calls[1]["temperature"] == 0 and not calls[1]["chat_template_kwargs"]["enable_thinking"]
     system = calls[1]["messages"][0]["content"]
@@ -231,6 +234,7 @@ def test_exact_cached_input_only():
         "report": fx["gold_report"],
         "source": "cached",
         "injected_error": False,
+        "fallback": "no_key",
     }
     new = request(fx["reference_transcript"].replace("96", "93")).json()
     assert new["source"] == "rules" and new["report"]["spo2"] == 93
@@ -241,6 +245,27 @@ def test_retry_once_then_cache(gateway):
     response = request(demo[0]["reference_transcript"])
     assert response.json()["source"] == "cached" and len(calls) == 3
     assert calls[1]["messages"][-1] == calls[2]["messages"][-1]
+
+
+@pytest.mark.parametrize(
+    "reply, reason",
+    [
+        (None, "no_key"),
+        (httpx.ReadTimeout("private timeout details"), "timeout"),
+        (503, "gateway_error"),
+        ("invalid", "invalid_draft"),
+    ],
+)
+def test_fallback_reason_is_a_content_free_code(gateway, monkeypatch, reply, reason):
+    if reply is None:
+        monkeypatch.delenv("VEZILKA_API_KEY")
+    else:
+        gateway({"entities": []}, reply, reply)
+    text = "Пулс седумдесет и два удари во минута."
+    flat = client.post("/report", json={"transcript": text})
+    assert flat.headers["x-report-source"] == "rules"
+    assert flat.headers["x-report-fallback"] == reason
+    assert "fallback" not in flat.json() and flat.json()["pulse_bpm"] == 72
 
 
 def test_failure_after_masking_returns_labelled_rules(gateway):
