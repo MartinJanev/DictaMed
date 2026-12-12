@@ -18,20 +18,27 @@ interface Props {
   transcriptSource?: TranscriptSource; // "cached" -> DOCX says "Извор: кеширан пример"
   injectError: boolean;
   onInjectError: (v: boolean) => void;
+  doctorProfile?: string; // 2.4: the chosen demo profile; without it the doctor types a name
+  onSelect?: (span: [number, number] | null) => void; // 3.3: click a fact -> App marks its evidence in the transcript
 }
 
 const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитно нема)" : String(v));
 
-export default function EvidencePanel({ transcript, report, facts, transcriptSource = "live", injectError, onInjectError }: Props) {
+export default function EvidencePanel({
+  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, doctorProfile, onSelect,
+}: Props) {
   const [doctor, setDoctor] = useState("");
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const [sha, setSha] = useState("");
+  const [reportId, setReportId] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     setAcknowledged([]);
     setSha("");
+    setReportId("");
   }, [facts]);
+  const signer = doctorProfile ?? doctor;
 
   // Whole-report status, derived from the facts: says "matches the dictation", never "medically correct".
   const empty = !!report && Object.values(report).every((v) => v == null); // the server refuses it too (409)
@@ -49,10 +56,11 @@ export default function EvidencePanel({ transcript, report, facts, transcriptSou
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor, acknowledged }),
+      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, acknowledged }),
     });
     if (!r.ok) return setError(`/export: ${r.status} ${await r.text()}`);
     setSha(r.headers.get("X-SHA256") ?? "");
+    setReportId(r.headers.get("X-Report-Id") ?? "");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(await r.blob());
     a.download = "izvestaj.docx";
@@ -78,7 +86,8 @@ export default function EvidencePanel({ transcript, report, facts, transcriptSou
       )}
       <ul>
         {facts.map((f) => (
-          <li key={f.field} style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8 }}>
+          <li key={f.field} onClick={() => onSelect?.(f.span ?? null)}
+              style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8, cursor: onSelect ? "pointer" : undefined }}>
             <b>{f.field}</b>: {show(f.value)}{f.unit && ` ${f.unit}`} — {f.status}
             {f.evidence && <div><small>„{f.evidence}“</small></div>}
             {f.reason && f.status !== "SUPPORTED" && <div><small style={{ color: COLOR[f.status] }}>{f.reason}</small></div>}
@@ -97,13 +106,15 @@ export default function EvidencePanel({ transcript, report, facts, transcriptSou
           </li>
         ))}
       </ul>
-      <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />
-      <button disabled={!report || empty || !doctor.trim() || pending > 0} onClick={exportDocx}>
+      {doctorProfile
+        ? <p style={{ whiteSpace: "pre-line" }}><small>{doctorProfile}</small></p>
+        : <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />}
+      <button disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
       </button>
       {pending > 0 && <p><small>Потврди ги означените полиња ({pending}) пред извоз.</small></p>}
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-      {sha && <footer><small>SHA-256: <code>{sha}</code></small></footer>}
+      {sha && <footer><small>Број на извештај: <code>{reportId}</code> · SHA-256: <code>{sha}</code></small></footer>}
     </section>
   );
 }
