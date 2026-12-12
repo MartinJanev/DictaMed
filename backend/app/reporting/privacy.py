@@ -3,6 +3,8 @@
 import re
 from dataclasses import dataclass, field
 
+from app.reporting import terminology
+
 _PATTERNS = (
     ("EMAIL", re.compile(r"[\w.+-]+@[\w.-]+\.\w+")),
     ("ID", re.compile(r"(?<!\d)(?:\d[ -]?){12}\d(?!\d)")),
@@ -58,8 +60,42 @@ class MaskedText:
             lambda m: m[0][: m.start(1) - m.start()] + self._tag("PERSON", m[1]), self.text
         )
         for kind, pattern in _PATTERNS:
-            self.text = pattern.sub(lambda m, kind=kind: self._tag(kind, m[0]), self.text)
+            if kind == "PERSON":
+                self.text = pattern.sub(self._person_or_medical, self.text)
+            else:
+                self.text = pattern.sub(lambda m, kind=kind: self._tag(kind, m[0]), self.text)
         return self
+
+    def _person_or_medical(self, m):
+        """2-3 capitalised words are a name, unless medical words split them into runs shorter than 2.
+
+        "Терапија Пантопразол" or "Изолиран Хеликобактер" is a sentence start + a medical term, not a
+        person. A surname shape anywhere keeps the whole match masked: a known term inside a name or an
+        address is never unmasked."""
+        words = list(re.finditer(r"\S+", m[0]))
+        if any(terminology.looks_like_surname(w[0]) for w in words):
+            return self._tag("PERSON", m[0])
+        text, base = self.text, m.start()
+        medical = [
+            terminology.is_medical(w[0], text[: base + w.start()], text[base + w.end():]) for w in words
+        ]
+        if not any(medical):
+            return self._tag("PERSON", m[0])
+        out, run = [], []
+        def flush():
+            if len(run) >= 2:
+                out.append(self._tag("PERSON", " ".join(run)))
+            else:
+                out.extend(run)
+            run.clear()
+        for w, is_med in zip(words, medical):
+            if is_med:
+                flush()
+                out.append(w[0])
+            else:
+                run.append(w[0])
+        flush()
+        return m[0][: words[0].start()] + " ".join(out) + m[0][words[-1].end():]
 
     def apply_entities(self, entities):
         if not isinstance(entities, list):
@@ -91,6 +127,17 @@ class MaskedText:
                     for tag in _TAG.finditer(self.text)
                 ):
                     continue
+            # A role word is not an identifier; a medical term in medical context is not a person.
+            # Ambiguous or surname-shaped entities fall through and are masked (fail safe).
+            where = self.text.casefold().find(value.strip().casefold())
+            if terminology.is_role_only(value) or (
+                where >= 0
+                and len(value.split()) == 1
+                and terminology.is_medical(
+                    value, self.text[:where], self.text[where + len(value.strip()):]
+                )
+            ):
+                continue
             kind = {
                 "person": "PERSON",
                 "per": "PERSON",
@@ -121,7 +168,13 @@ class MaskedText:
 
     def checked_text(self):
         residual = _TAG.sub(" ", self.text)
-        if not residual.strip() or any(pattern.search(residual) for _, pattern in _PATTERNS):
+        if not residual.strip() or any(
+            pattern.search(residual) for kind, pattern in _PATTERNS if kind != "PERSON"
+        ):
+            raise ValueError("Потребен е преглед на личните податоци.")
+        # The same name rule as masking: a capitalised run left only because medical words split it.
+        probe = MaskedText(residual)
+        if _PATTERNS[-1][1].sub(probe._person_or_medical, residual) != residual:
             raise ValueError("Потребен е преглед на личните податоци.")
         if re.search(
             r"\d{6,}|@|(?i:\b(?:ембг|телефон|мобилен|адреса|име и презиме)\b)\s*[:=]?\s*(?!\[)[\w+]",

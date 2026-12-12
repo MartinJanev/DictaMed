@@ -2,22 +2,15 @@
 # Models: "whisper" (/audio/transcriptions), "gliner-ner" and "qwen4-4" (/chat/completions),
 # "qwen3-embedding-0.6b" (/embeddings).
 import os
-from pathlib import Path
 
 from openai import OpenAI
 
-# Local dev: read the gitignored repo-root .env. Real env vars (RepoRun env values) win.
-_ENV = Path(__file__).resolve().parents[2] / ".env"
-if _ENV.exists():
-    for line in _ENV.read_text("utf-8").splitlines():
-        k, sep, v = line.partition("=")
-        if sep and not k.lstrip().startswith("#"):
-            os.environ.setdefault(k.strip(), v.strip())
+# The repo-root .env (local runs) is read once in app/__init__.py, before this module; pytest skips it.
 
 # "missing" placeholder lets the app and tests import without a key; real calls will 401.
 client = OpenAI(
     base_url="https://litellm.vezilka.ai/v1",
-    api_key=os.environ.get("VEZILKA_API_KEY", "missing"),
+    api_key=os.environ.get("VEZILKA_API_KEY") or "missing",  # empty key: start, then rules mode
     timeout=300,  # one Qwen request per team key at a time; others queue
 )
 

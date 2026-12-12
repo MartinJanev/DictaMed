@@ -57,3 +57,6 @@ class ReportResult(StrictModel):
     fallback: Literal["no_key", "timeout", "gateway_error", "invalid_draft"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    # Rules mode only: masked source sentences the draft does not represent, kept for the doctor's
+    # review instead of silently disappearing. Additive: absent when empty, the 14 fields are unchanged.
+    unresolved: list[str] | None = Field(default=None, exclude_if=lambda value: not value)

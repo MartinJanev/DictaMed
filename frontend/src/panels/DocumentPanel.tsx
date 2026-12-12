@@ -32,11 +32,6 @@ const LABEL: Record<Kind, string> = {
   recommendations: "Препораки",
 };
 
-const ENGINES = [
-  ["paddleocr-v8", "PaddleOCR"],
-  ["dots.mocr", "dots.mocr"],
-] as const;
-
 interface Props {
   report: Report | null;
   patient?: string; // compared with the raw document on the server; the document's own name never comes back
@@ -44,7 +39,6 @@ interface Props {
 
 export default function DocumentPanel({ report, patient = "" }: Props) {
   const [doc, setDoc] = useState<DocumentResult | null>(null);
-  const [engine, setEngine] = useState<string>(ENGINES[0][0]);
   const [warnings, setWarnings] = useState<Warning[]>([]);
   const [busy, setBusy] = useState(false);
   const [showText, setShowText] = useState(false);
@@ -56,7 +50,7 @@ export default function DocumentPanel({ report, patient = "" }: Props) {
     setDoc(null);
     const form = new FormData();
     form.append("file", file);
-    form.append("engine", engine);
+    // No model choice for the doctor: the server uses PaddleOCR and falls back to dots.mocr by itself.
     form.append("patient", patient); // ponytail: checked at upload; a name typed later needs a re-upload
     try {
       const r = await fetch("/document", { method: "POST", body: form });
@@ -110,15 +104,6 @@ export default function DocumentPanel({ report, patient = "" }: Props) {
         <button className="dm-btn" onClick={trySample} disabled={busy}>
           Пример документ
         </button>
-        <label className="dm-doc-engine">OCR
-        <select value={engine} onChange={(e) => setEngine(e.target.value)} disabled={busy}>
-          {ENGINES.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-        </label>
       </div>
       {busy && <div className="dm-busy" role="status">Се чита документот…</div>}
       {error && <p role="alert" className="dm-alert">{error}</p>}

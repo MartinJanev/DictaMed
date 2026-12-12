@@ -11,9 +11,10 @@ const reasons: Record<string, string> = {
 // ponytail: last response's reason, kept here so the shared App.tsx state stays unchanged.
 // Pass it as a prop instead if App.tsx ever carries it.
 let lastFallback: string | null = null;
+let lastUnresolved: string[] = []; // rules mode: masked sentences the draft does not represent
 
 export async function loadReport(transcript: string, signal?: AbortSignal) {
-  const response = await fetch("/report", {
+  const response = await fetch("/report?include_meta=true", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ transcript }),
@@ -27,7 +28,9 @@ export async function loadReport(transcript: string, signal?: AbortSignal) {
   lastFallback = response.headers.get("X-Report-Fallback");
   const source: ReportOrigin | undefined =
     origin === "live" || origin === "cached" || origin === "rules" ? origin : undefined;
-  const report: Report = await response.json();
+  const body = await response.json();
+  lastUnresolved = Array.isArray(body.unresolved) ? body.unresolved : [];
+  const report: Report = body.report;
   return { report, source };
 }
 
@@ -36,5 +39,18 @@ export default function ReportSource({ source }: { source?: ReportOrigin }) {
   return <span data-source={source} role="status">
     {source ? labels[source] : "Изворот не е пренесен"}
     {reason && <><br /><small>{reason}</small></>}
+    {source === "rules" && (
+      <span style={{ display: "block", marginTop: 6, color: "#8a5a00" }}>
+        <small>
+          <b>Ограничен режим.</b> Локалните правила не се еквивалент на моделот и можат да испуштат факти.
+          {lastUnresolved.length > 0 && <> Реченици што не се во нацртот ({lastUnresolved.length}):</>}
+        </small>
+        {lastUnresolved.length > 0 && (
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            {lastUnresolved.map((s, i) => <li key={i}><small>„{s}“</small></li>)}
+          </ul>
+        )}
+      </span>
+    )}
   </span>;
 }
