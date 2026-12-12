@@ -66,6 +66,10 @@ ANCHOR = {
     "therapy": r"терапиј",
     "diagnosis": r"дијагноз",
 }
+# Symptom stems, only to notice a dictated symptom the report left out (MISSING); not used to judge a value.
+# ponytail: word list from the 15 gold dictations; a symptom outside it is not noticed, extend with a clinician.
+SYMPTOM = (r"кашл|болк|бол\b|вртоглав|гадењ|главобол|замор|отежнат|диспне|оток|отоц|палпитац|печењ|повраќ"
+           r"|свиркањ|столиц|пролив|фотофоб|мокрењ|исплук|жед\b|слабеењ|нестабил")
 
 
 def flatten(report: dict) -> list[tuple[str, object]]:
@@ -290,6 +294,8 @@ def missing(report: dict, sents) -> list[Fact]:
             if field == "medications" and report.get("therapy"):  # dictated, but no known drug in it
                 reason = "терапијата е диктирана, но лекот не е препознаен; проверете го името"
             out.append(fact(field, None, Status.MISSING, s, reason))
+    if report.get("symptoms") is None and (s := find(sents, SYMPTOM)) and not negated(s[3], SYMPTOM):
+        out.append(fact("symptoms", None, Status.MISSING, s, "симптом во транскриптот, а не во извештајот"))
     return out
 
 
@@ -356,6 +362,8 @@ def verify(body: VerifyRequest) -> VerifyResponse:
 
 @router.post("/export")
 def export(body: ExportRequest):
+    if all(v is None for v in body.report.model_dump().values()):
+        raise HTTPException(409, "Празен извештај.")
     # Never trust the client's facts: re-verify, and every flagged fact needs the doctor's "Потврдувам".
     facts, _ = check(body.transcript, body.report.model_dump(), body.source == "injected")
     unconfirmed = [f.field for f in facts if f.status != Status.SUPPORTED and f.field not in body.acknowledged]

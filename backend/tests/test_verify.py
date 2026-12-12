@@ -335,3 +335,14 @@ def test_weeks_and_months_are_days():
     assert status(verify("Контрола за 6 недели.", follow_up_days=42), "follow_up_days") == "SUPPORTED"
     assert status(verify("Кашлица една недела.", duration_days=7), "duration_days") == "SUPPORTED"
     assert status(verify("Контрола за 2 месеци.", follow_up_days=30), "follow_up_days") == "CONTRADICTED"
+
+
+def test_dictated_symptom_left_out_is_missing():  # Marija's case: "Има кашлица." + {} exported with 200
+    assert export_report("Има кашлица.", {}).status_code == 409
+    facts = verify("Има кашлица. Дијагноза бронхитис.", diagnosis="бронхитис")
+    assert status(facts, "symptoms") == "MISSING"
+    assert "symptoms" not in verify("Нема кашлица. Дијагноза бронхитис.", diagnosis="бронхитис")
+
+
+def test_empty_report_is_never_exported():
+    assert export_report("Добар ден.", {}).status_code == 409
