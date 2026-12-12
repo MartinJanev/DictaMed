@@ -129,7 +129,7 @@ export default function App() {
                        onEdit={onEditTranscript} />
         <DocumentPanel report={report} patient={patient} />
         <div className="dm-workspace">
-          <ReportPanel patient={patient} onPatient={setPatient} report={report} source={reportSource} transcript={transcript} onChange={setReport} />
+          <ReportPanel patient={patient} onPatient={setPatient} report={report} source={reportSource} transcript={transcript} onChange={setReport} facts={facts} />
           <EvidencePanel
             patient={patient}
             transcript={transcript}
