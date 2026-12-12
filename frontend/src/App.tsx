@@ -5,6 +5,7 @@ import RecorderPanel from "./panels/RecorderPanel";
 import ReportPanel from "./panels/ReportPanel";
 import { loadReport, type ReportOrigin } from "./panels/ReportSource";
 import EvidencePanel from "./panels/EvidencePanel";
+import DocumentPanel from "./panels/DocumentPanel";
 
 export default function App() {
   const [transcript, setTranscript] = useState("");
@@ -48,7 +49,10 @@ export default function App() {
       <h1>ДиктаМед Guard</h1>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
-        <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
+        <div>
+          <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
+          <DocumentPanel report={report} />
+        </div>
         <ReportPanel report={report} source={reportSource} onChange={setReport} />
         <EvidencePanel
           transcript={transcript}
