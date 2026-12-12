@@ -89,12 +89,12 @@ export default function DocumentPanel({ report, onText }: Props) {
     <section className="dm-panel dm-document">
       <header className="dm-panel-head">
         <h2>Претходен документ</h2>
-        {doc && <span className="dm-head-right dm-chip">Од документ ({doc.engine}), не од диктатот</span>}
+        <span className="dm-head-right dm-chip">{doc ? `Од документ (${doc.engine}), не од диктатот` : "OCR · ВЕЗИЛКА"}</span>
       </header>
       <div className="dm-panel-body">
       <p className="dm-hint">
-        Отпусна листа, упат или наод (слика или PDF), прочитан со OCR на ВЕЗИЛКА. Личните податоци се маскираат.
-        Со диктат, документот само се споредува со извештајот и не го менува.
+        Отпусна листа, упат или наод (слика или PDF). Без диктат, извештајот се прави од документот; со диктат,
+        документот само се споредува со него. Личните податоци се маскираат.
       </p>
       <div className="dm-doc-actions">
         <label className={"dm-btn dm-btn-primary" + (busy ? " dm-disabled" : "")}>
