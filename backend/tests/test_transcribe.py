@@ -45,6 +45,13 @@ def test_live(monkeypatch):
     assert r.json() == {"transcript": "пулс осумдесет и два", "source": "live"}
 
 
+def test_asr_spelling_of_embg_is_fixed(monkeypatch):
+    # Whisper/Moonshine hear the abbreviation ЕМБГ as a word: „Ембик“, „ембики“, „ембиг“.
+    monkeypatch.setattr(tr, "whisper", lambda p: "Пациентот Марко, Ембик 0101980450012, ембики 0101980450012, ембиг 1.")
+    r = client.post("/transcribe", files={"audio": ("a.webm", tone(3), "audio/webm")})
+    assert r.json()["transcript"] == "Пациентот Марко, ЕМБГ 0101980450012, ЕМБГ 0101980450012, ЕМБГ 1."
+
+
 def test_long_audio_is_chunked(monkeypatch):
     calls = []
     monkeypatch.setattr(tr, "whisper", lambda p: calls.append(p) or "дел")

@@ -94,6 +94,11 @@ def _chunks(wav: Path, duration: float, tmp: Path) -> list[Path]:
     return parts
 
 
+# ASR hears the abbreviation ЕМБГ as a word („Ембик“, „ембики“, „ембиг“); spelled right, the masking and the
+# privacy checks that look for „ЕМБГ“ see it too.
+EMBG = re.compile(r"(?i)\bемби[кг]\w*")
+
+
 def whisper(path: Path) -> str:
     with open(path, "rb") as f:
         return vezilka.client.audio.transcriptions.create(model=ASR_MODEL, file=f).text.strip()
@@ -111,7 +116,7 @@ def transcribe_audio(data: bytes, filename: str) -> str:
         if not WHISPER_SLOT.acquire(timeout=WHISPER_WAIT_S):
             raise WhisperBusy
         try:
-            return " ".join(whisper(p) for p in _chunks(wav, duration, tmp)).strip()
+            return EMBG.sub("ЕМБГ", " ".join(whisper(p) for p in _chunks(wav, duration, tmp)).strip())
         finally:
             WHISPER_SLOT.release()
 
