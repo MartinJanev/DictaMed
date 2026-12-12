@@ -143,7 +143,7 @@ export default function EvidencePanel({
             Испушти факт (симулиран пропуст, само за демо)
           </label>
         )}
-        {omitFact && <p className="dm-sim">Симулиран пропуст: еден диктиран факт е тргнат од извештајот за проверка.</p>}
+        {omitFact && <p className="dm-sim">Симулиран пропуст: еден факт е тргнат од самиот извештај. Исклучете го копчето за да се врати.</p>}
         {injectError && <p className="dm-sim">Симулирана грешка: резултатите се означени како внесена грешка.</p>}
         {!report && <p className="dm-empty" style={{ marginTop: 12 }}>Наодите ќе се проверат кога ќе има извештај.</p>}
         {overall && (

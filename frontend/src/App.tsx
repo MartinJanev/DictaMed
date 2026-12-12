@@ -16,7 +16,26 @@ export default function App() {
   const [reportSource, setReportSource] = useState<ReportOrigin>();
   const [facts, setFacts] = useState<Fact[]>([]);
   const [injectError, setInjectError] = useState(false);
-  const [omitFact, setOmitFact] = useState(false); // demo: one dictated fact dropped -> MISSING
+  const [omitFact, setOmitFact] = useState(false); // demo: one fact removed from the report itself
+  const beforeOmit = useRef<Report | null>(null); // the report as it was, restored when the demo is switched off
+
+  // "Испушти факт": take the first present fact out of the report (panel, check and DOCX all see it gone);
+  // switching it off puts the report back. The check then reports the dictated fact as MISSING.
+  function toggleOmit(on: boolean) {
+    setOmitFact(on);
+    if (!report) return;
+    if (!on) {
+      if (beforeOmit.current) setReport(beforeOmit.current);
+      beforeOmit.current = null;
+      return;
+    }
+    const order: (keyof Report)[] = ["allergies", "medications", "diagnosis", "spo2", "temperature_c", "symptoms",
+      "recommendations", "duration_days", "follow_up_days", "pulse_bpm", "therapy"];
+    const field = order.find((k) => { const v = report[k]; return v !== null && !(Array.isArray(v) && !v.length); });
+    if (!field) return;
+    beforeOmit.current = report;
+    setReport({ ...report, [field]: null, ...(field === "medications" ? { therapy: null } : {}) });
+  }
   const [selected, setSelected] = useState<[number, number] | null>(null); // clicked fact's evidence span
   const [error, setError] = useState("");
   const [role, setRole] = useState<Role | null>(null); // chosen at signing; none: no role checks
@@ -30,6 +49,7 @@ export default function App() {
     const id = ++latest.current;
     setPatient(patientName(t) ?? "");
     setTranscript(t);
+    setOmitFact(false); beforeOmit.current = null; // a new text means a new report: the demo starts over
     setAsrTranscript(t);
     setTranscriptSource(source);
     setSelected(null);
@@ -51,6 +71,7 @@ export default function App() {
   async function onEditTranscript(t: string) {
     const id = ++latest.current;
     setTranscript(t);
+    setOmitFact(false); beforeOmit.current = null; // a new text means a new report: the demo starts over
     setAsrTranscript((a) => a || t);
     setSelected(null);
     setError("");
@@ -70,14 +91,14 @@ export default function App() {
   useEffect(() => {
     if (!report) return;
     setVerifying(true);
-    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError, omit_fact: omitFact, role })
+    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError, role })
       .then((r) => {
         setFacts(r.facts);
         setSelected(null); // a span from the old facts may point at a different sentence
       })
       .catch((e) => setError(friendly(e)))
       .finally(() => setVerifying(false));
-  }, [transcript, report, injectError, omitFact, role]);
+  }, [transcript, report, injectError, role]);
   const today = new Date().toLocaleDateString("mk-MK", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   return (
@@ -117,7 +138,7 @@ export default function App() {
             transcriptSource={transcriptSource}
             injectError={injectError}
             omitFact={omitFact}
-            onOmitFact={setOmitFact}
+            onOmitFact={toggleOmit}
             onInjectError={setInjectError}
             onSelect={setSelected}
             reportSource={reportSource}
