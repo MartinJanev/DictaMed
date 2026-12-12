@@ -83,7 +83,7 @@ export default function DocumentPanel({ report }: { report: Report | null }) {
       <p>
         <small>
           Отпусна листа, упат или наод (слика или PDF). Се чита со OCR на ВЕЗИЛКА. Податоците од документот не
-          влегуваат сами во извештајот: само се споредуваат со диктатот. Пример: „Пробај: general“, па „Пробај: пример документ“.
+          влегуваат сами во извештајот: само се споредуваат со диктатот. Пример: „Пример: Општа медицина“, па „Пример документ“.
         </small>
       </p>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -97,7 +97,7 @@ export default function DocumentPanel({ report }: { report: Report | null }) {
           />
         </label>
         <button onClick={trySample} disabled={busy}>
-          Пробај: пример документ
+          Пример документ
         </button>
         <select value={engine} onChange={(e) => setEngine(e.target.value)} disabled={busy}>
           {ENGINES.map(([v, l]) => (

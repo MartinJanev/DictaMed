@@ -2,6 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Sample, Transcript, TranscriptSource } from "../api";
 
+const SPECIALTY: Record<string, string> = {
+  pulmonology: "Пулмологија",
+  cardiology: "Кардиологија",
+  general: "Општа медицина",
+};
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const MAX_SECONDS = 300; // backend answers 413 beyond this (routers/transcribe.py)
 
 type Span = [number, number];
@@ -98,22 +104,24 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {recording ? (
-          <button onClick={stopRecording}>⏹ Стоп</button>
+          <button onClick={stopRecording}>⏹ Заврши снимање</button>
         ) : (
-          <button onClick={startRecording} disabled={busy}>🎙 Сними</button>
+          <button onClick={startRecording} disabled={busy}>🎙 Започни снимање</button>
         )}
         {samples.map((s) => (
           <button key={s.id} onClick={() => trySample(s.id)} disabled={busy || recording}>
-            Пробај: {s.specialty}
+            Пример: {SPECIALTY[s.specialty] ?? s.specialty}
           </button>
         ))}
       </div>
       {recording && (
         <p>
-          Се снима… {elapsed} / {MAX_SECONDS} s. Кажи го диктатот, па притисни Стоп.
+          <b style={{ color: "crimson" }}>● Се снима… {mmss(elapsed)} / {mmss(MAX_SECONDS)}</b>
+          <br />
+          <small>Диктирајте, па притиснете „Заврши снимање“.</small>
         </p>
       )}
-      {busy && <p>Се транскрибира…</p>}
+      {busy && <p><b>⏳ Се обработува…</b> <small>препознавање говор (VEZILKA Whisper)</small></p>}
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       {source && transcript && (
         <p>
