@@ -104,7 +104,8 @@ def test_number_without_parameter_is_not_evidence():
 
 
 def test_keyword_without_unit_needs_review():
-    assert status(verify("Пулс 80.", pulse_bpm=80), "pulse_bpm") == "REVIEW_REQUIRED"
+    # "Пулс 80" (number right after the keyword) is now evidence: test_value_right_after_keyword_needs_no_unit
+    assert status(verify("Пулс ритмичен.", pulse_bpm=80), "pulse_bpm") == "REVIEW_REQUIRED"
 
 
 def test_follow_up_is_not_duration():
@@ -311,3 +312,26 @@ def test_penicillin_allergy_with_amoxicillin_needs_review():
     assert status(facts, "medications[0].name") == "REVIEW_REQUIRED"
     assert "пеницилин" in facts["medications[0].name"]["reason"]
     assert export_report(t, report).status_code == 409
+
+
+# Found by the one held-out run (scripts/holdout_eval.py, tag rules-freeze); fixed after it.
+def test_afebrile_means_no_fever():
+    assert status(verify("Афебрилна.", fever=False), "fever") == "SUPPORTED"
+    assert status(verify("Афебрилна.", fever=True), "fever") == "CONTRADICTED"
+
+
+def test_value_right_after_keyword_needs_no_unit():
+    assert status(verify("Сатурација 94 проценти, пулс 96.", pulse_bpm=96), "pulse_bpm") == "SUPPORTED"
+    assert status(verify("Пулс 96.", pulse_bpm=98), "pulse_bpm") == "CONTRADICTED"
+    assert status(verify("Температура 37,2.", temperature_c=37.2), "temperature_c") == "SUPPORTED"
+    assert status(verify("Температура 37,2.", fever=True), "fever") == "REVIEW_REQUIRED"  # a reading
+    assert status(verify("Пулс 96.", spo2=94), "pulse_bpm") == "MISSING"
+    # Whisper's "39,4 дена" is still not a temperature reading (the duration was swallowed)
+    assert status(verify("Температура 39,4 дена.", temperature_c=39.4), "temperature_c") == "REVIEW_REQUIRED"
+
+
+def test_weeks_and_months_are_days():
+    assert status(verify("Контрола за 1 месец.", follow_up_days=30), "follow_up_days") == "SUPPORTED"
+    assert status(verify("Контрола за 6 недели.", follow_up_days=42), "follow_up_days") == "SUPPORTED"
+    assert status(verify("Кашлица една недела.", duration_days=7), "duration_days") == "SUPPORTED"
+    assert status(verify("Контрола за 2 месеци.", follow_up_days=30), "follow_up_days") == "CONTRADICTED"

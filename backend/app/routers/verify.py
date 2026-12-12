@@ -53,6 +53,11 @@ NUMERIC = {
     "duration_days": (None, rf"^(?!.*контрол).*?\b({N})\s+(?:ден|дена|дни|денови)\b", 1, "дена"),
     "follow_up_days": (r"контрол", param(r"контрол", N, r"ден|дни"), 1, "дена"),
 }
+# "пулс 96", "Температура 37,2": no unit, but the number directly follows the keyword.
+# Not "температура 39,4 дена" (a swallowed duration) and not part of a longer number.
+_BARE_END = r"(?![.,]?\d)(?!\s*(?:ден|дни|недел|месец|час|год))"
+BARE = {"pulse_bpm": rf"\bпулс\w*\s+({N}){_BARE_END}",
+        "temperature_c": rf"\bтемператур\w*\s+({N}){_BARE_END}"}
 # The sentence a non-numeric field is dictated in. A drug in an allergy sentence is not a medication.
 ANCHOR = {
     "fever": r"температур|треск|фебрил",
@@ -86,6 +91,9 @@ def normalise(text: str) -> str:
     """
     t = NUM_RUN.sub(lambda m: str(sum(NUM[w] for w in re.findall(r"\w+", m[0]) if w in NUM)), text.lower())
     t = merge_mixed(t)
+    # "6 недели" / "1 месец" -> days, so duration and follow-up compare in one unit. ponytail: month = 30 days.
+    t = re.sub(r"\b(\d+)\s+недел\w*", lambda m: f"{int(m[1]) * 7} дена", t)
+    t = re.sub(r"\b(\d+)\s+месец\w*", lambda m: f"{int(m[1]) * 30} дена", t)
     for pat, unit in UNITS:
         t = re.sub(pat, unit, t)
     return t
@@ -146,11 +154,12 @@ def fact(field, value, status, s=None, reason=None, unit=None) -> Fact:
 
 def check_numeric(field, value, sents) -> Fact:
     keyword, pattern, group, unit = NUMERIC[field]
-    for s in sents:
-        if m := re.search(pattern, s[3]):
-            if num(m[group]) == num(value):
-                return fact(field, value, Status.SUPPORTED, s, unit=unit)
-            return fact(field, value, Status.CONTRADICTED, s, f"транскрипт: {m[group]} {unit}", unit)
+    for pattern, group in ((pattern, group), (BARE.get(field), 1)):  # with the unit first, then bare
+        for s in sents if pattern else ():
+            if m := re.search(pattern, s[3]):
+                if num(m[group]) == num(value):
+                    return fact(field, value, Status.SUPPORTED, s, unit=unit)
+                return fact(field, value, Status.CONTRADICTED, s, f"транскрипт: {m[group]} {unit}", unit)
     if keyword and (s := find(sents, keyword)):
         return fact(field, value, Status.REVIEW_REQUIRED, s, "параметарот е спомнат, но без бројка и единица", unit)
     return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот", unit=unit)
@@ -158,14 +167,15 @@ def check_numeric(field, value, sents) -> Fact:
 
 def reading_only(norm: str) -> bool:
     """"Температура 37,5 степени": a measured value, not "has a fever". The doctor decides; temperature_c checks the number."""
-    return bool(re.search(NUMERIC["temperature_c"][1], norm)) and not re.search(r"треск|фебрил", norm)
+    reading = re.search(NUMERIC["temperature_c"][1], norm) or re.search(BARE["temperature_c"], norm)
+    return bool(reading) and not re.search(r"треск|фебрил", norm)
 
 
 def check_fever(field, value, sents) -> Fact:
     s = find(sents, ANCHOR["fever"])
     if not s:
         return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот")
-    said = not negated(s[3], ANCHOR["fever"])
+    said = not negated(s[3], ANCHOR["fever"]) and not re.search(r"афебрил", s[3])  # "афебрилна" = no fever
     if said and reading_only(s[3]):
         return fact(field, value, Status.REVIEW_REQUIRED, s, "измерена вредност, не исказ за температура")
     if value == said:
@@ -271,7 +281,7 @@ RULES = {
 def missing(report: dict, sents) -> list[Fact]:
     """None = not mentioned, but the transcript mentions it."""
     out = []
-    patterns = {f: p for f, (_, p, _, _) in NUMERIC.items()} | ANCHOR
+    patterns = {f: p + (f"|{BARE[f]}" if f in BARE else "") for f, (_, p, _, _) in NUMERIC.items()} | ANCHOR
     for field, pattern in patterns.items():
         if report.get(field) is None and (s := find(sents, pattern)):
             if field == "fever" and reading_only(s[3]):  # a reading is temperature_c, not a fever claim
