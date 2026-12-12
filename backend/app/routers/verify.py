@@ -2,14 +2,13 @@
 # Deterministic only: RapidFuzz finds the candidate sentence, a rule decides the status.
 # The engine flags, never fixes. The doctor decides.
 import hashlib
-import io
 import re
 from datetime import datetime, timezone
 
-from docx import Document
 from fastapi import APIRouter, HTTPException, Response
 from rapidfuzz import fuzz, process
 
+from app import docx_report
 from app.mk_numbers import merge_mixed
 from app.reporting.privacy import _NAME, _PATTERNS, _TAG, MaskedText
 from app.schema import ExportRequest, Fact, Status, VerifyRequest, VerifyResponse
@@ -526,36 +525,12 @@ def export(body: ExportRequest):
     now = datetime.now(timezone.utc)
     report_id = f"DM-{now:%Y%m%d}-{digest[:8]}"  # from the hash: no counter, no storage; same data, same day -> same ID
 
-    doc = Document()
-    doc.add_heading("ДиктаМед Guard — медицински извештај", 0)
-    if body.patient and body.patient.strip():
-        doc.add_paragraph(f"Пациент: {body.patient.strip()}")
-    doc.add_paragraph(f"Број на извештај: {report_id}\nОдобрил: {body.doctor}\n"
-                      f"Одобрено: {now:%Y-%m-%d %H:%M} UTC (времето не е во SHA-256, податоците се)")
-    if body.source == "injected":
-        doc.add_paragraph("ВНИМАНИЕ: содржи симулирана грешка (демо).")
-    elif body.source == "cached":
-        doc.add_paragraph("Извор: кеширан пример.")
-
-    table = doc.add_table(rows=1, cols=4)
-    table.style = "Table Grid"
-    for cell, title in zip(table.rows[0].cells, ["Поле", "Вредност", "Статус", "Доказ"]):
-        cell.text = title
-    for f in facts:
-        row = table.add_row().cells
-        row[0].text, row[1].text = f.field, f"{f.value} {f.unit or ''}".strip()
-        row[2].text = f.status.value + (" (потврдено од доктор)" if f.status != Status.SUPPORTED else "")
-        row[3].text = _hide(f.evidence) if f.evidence else (f.reason or "")
-
-    # Patient identity belongs to the hospital record (e.g. Мој Термин), not to the dictation copy in this file.
-    doc.add_heading("Транскрипт (личните податоци се скриени)", 1)
-    doc.add_paragraph(_hide(body.transcript))
-    doc.sections[0].footer.paragraphs[0].text = f"{report_id} · SHA-256: {digest}"
-
-    buf = io.BytesIO()
-    doc.save(buf)
+    content = docx_report.build(
+        report=body.report.model_dump(), facts=facts, transcript_hidden=_hide(body.transcript),
+        doctor=body.doctor, patient=body.patient, source=body.source, acknowledged=body.acknowledged,
+        report_id=report_id, digest=digest, now=now, hide=_hide)
     return Response(
-        buf.getvalue(),
+        content,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={"Content-Disposition": "attachment; filename=izvestaj.docx", "X-SHA256": digest, "X-Report-Id": report_id},
     )

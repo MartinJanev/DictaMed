@@ -201,8 +201,23 @@ export default function EvidencePanel({
           })()}
           {error && <p role="alert" className="dm-alert">{error}</p>}
           {sha && (
-            <div className="dm-receipt">
-              Извештајот е одобрен. Број: <code>{reportId}</code><br />SHA-256: <code>{sha}</code>
+            <div className="dm-receipt" role="status">
+              <div className="dm-receipt-head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
+                     strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                <div>
+                  <b>Извештајот е одобрен и преземен</b>
+                  <span>Датотеката „izvestaj.docx“ е во преземањата.</span>
+                </div>
+              </div>
+              <dl>
+                <dt>Број на извештај</dt><dd>{reportId}</dd>
+              </dl>
+              <details>
+                <summary>Проверка на интегритет</summary>
+                <p>SHA-256 на одобрените податоци. Секоја подоцнежна промена дава друг отпечаток.</p>
+                <code>{sha}</code>
+              </details>
             </div>
           )}
         </div>
