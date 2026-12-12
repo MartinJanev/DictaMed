@@ -53,3 +53,7 @@ class ReportResult(StrictModel):
     report: Draft
     source: Literal["live", "cached", "rules"]
     injected_error: bool = False
+    # Content-free reason for a non-live draft. Never exception text or model output.
+    fallback: Literal["no_key", "timeout", "gateway_error", "invalid_draft"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )

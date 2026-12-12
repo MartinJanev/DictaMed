@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Lock
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from openai import OpenAIError
+from openai import APITimeoutError, OpenAIError
 from pydantic import ValidationError
 
 from app import vezilka
@@ -64,17 +64,17 @@ def _generate(text: str) -> Draft:
     raise ValueError("Невалиден одговор.")
 
 
-def _fallback(original: str, clean: str) -> ReportResult:
+def _fallback(original: str, clean: str, reason: str) -> ReportResult:
     # Read only precomputed live results for exact synthetic inputs. No runtime writes.
     try:
         cache = json.loads(_CACHE.read_text(encoding="utf-8"))
         if cache["model"] == CONFIG["report_model"]:
             entry = cache["reports"][sha256(original.encode()).hexdigest()]
             draft = validate_draft(json.dumps(entry), clean)
-            return ReportResult(report=draft, source="cached")
+            return ReportResult(report=draft, source="cached", fallback=reason)
     except (OSError, TypeError, KeyError, ValueError):
         pass
-    return ReportResult(report=rules(clean), source="rules")
+    return ReportResult(report=rules(clean), source="rules", fallback=reason)
 
 
 def _unsafe():
@@ -91,7 +91,7 @@ def draft_for(text: str, request: Request) -> ReportResult:
         raise _unsafe() from None
 
     if not os.environ.get("VEZILKA_API_KEY", "").strip():
-        return _fallback(text, preliminary)
+        return _fallback(text, preliminary, "no_key")
     _live_limit.check(request)
     if not _team_queue.acquire(blocking=False):
         raise HTTPException(429, "Во тек е друго барање. Обидете се повторно.")
@@ -109,8 +109,12 @@ def draft_for(text: str, request: Request) -> ReportResult:
             raise _unsafe() from None
         try:
             return ReportResult(report=_generate(clean), source="live")
-        except (OpenAIError, ValueError, TypeError, RecursionError, TimeoutError):
-            return _fallback(text, clean)
+        except (APITimeoutError, TimeoutError):
+            return _fallback(text, clean, "timeout")
+        except OpenAIError:
+            return _fallback(text, clean, "gateway_error")
+        except (ValueError, TypeError, RecursionError):
+            return _fallback(text, clean, "invalid_draft")
     finally:
         _team_queue.release()
 
@@ -123,4 +127,6 @@ def report(
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Report-Source"] = result.source
     response.headers["X-Injected-Error"] = str(result.injected_error).lower()
+    if result.fallback:
+        response.headers["X-Report-Fallback"] = result.fallback
     return result if include_meta else result.report
