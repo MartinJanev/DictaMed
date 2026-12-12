@@ -13,7 +13,11 @@ _PATTERNS = (
     ),
     (
         "ADDRESS",
-        re.compile(r"(?i)\b(?:улица|ул\.|булевар|бул\.|адреса|живее (?:во|на))\s*:?\s*[^,\n;.]+"),
+        # „ул.“, „бул.“ and „бр.“ are abbreviations inside one address, not the end of it.
+        re.compile(
+            r"(?i)\b(?:улица|ул\.|булевар|бул\.|адреса|живее (?:во|на))\s*:?\s*"
+            r"(?:(?:ул|бул|бр|бб)\.|[^,\n;.])+"
+        ),
     ),
     (
         "PERSON",

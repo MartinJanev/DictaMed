@@ -174,6 +174,21 @@ def warnings(secs: list[Section], report: dict) -> list[Warning]:
         if s.terms and report.get("allergies") == []:
             out.append(Warning(level="danger", evidence=s.text, message=(
                 "Диктирано е „нема алергии“, а документот наведува: " + ", ".join(s.terms) + ".")))
+    # The other direction: an allergy in the dictation, a drug of that class in the document's therapy.
+    dictated_allergens = drugs_in(" ".join(str(a) for a in report.get("allergies") or []))
+    for s in (s for s in secs if s.kind == "medications"):
+        for allergen in dictated_allergens:
+            members = CLASSES.get(allergen, [allergen])
+            for drug in (d for d in s.terms if d in members):
+                via = "" if drug == allergen else f" ({drug} е {allergen})"
+                out.append(Warning(level="danger", evidence=s.text, message=(
+                    f"Диктирана е алергија на {allergen}, а документот наведува терапија {drug}{via}.")))
+    none = next((s for s in secs if s.kind == "allergies" and not s.terms
+                 and re.search(r"\b(?:без|нема|негира)\b", s.text.lower())), None)
+    if dictated_allergens and none:
+        out.append(Warning(level="danger", evidence=none.text, message=(
+            "Документот наведува дека нема алергии, а во диктатот е алергија на "
+            + ", ".join(dictated_allergens) + ".")))
     dictated = " ".join(str(v) for v in report.values() if v).lower()
     for s in (s for s in secs if s.kind in ("diagnoses", "history")):
         out.append(Warning(level="info", evidence=s.text, message=(
