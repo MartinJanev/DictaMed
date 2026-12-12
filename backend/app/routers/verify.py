@@ -33,7 +33,8 @@ DOSE = re.compile(rf"\b({N})\s*(mg|mcg|g|ml|iu)\b")
 # ponytail: small dictionary, extend per specialty as DictaMed-MK grows.
 DRUGS = ["пеницилин", "амоксицилин", "азитромицин", "цефтриаксон", "аспирин", "бисопролол", "метопролол",
          "амлодипин", "лизиноприл", "аторвастатин", "варфарин", "клопидогрел", "парацетамол", "ибупрофен",
-         "диклофенак", "трамадол", "метформин", "инсулин", "омепразол", "пантопразол", "салбутамол"]
+         "диклофенак", "трамадол", "метформин", "инсулин", "омепразол", "пантопразол", "салбутамол",
+         "ацетилцистеин", "левотироксин", "метоклопрамид", "нитрофурантоин", "суматриптан", "фуросемид"]
 
 
 def param(keyword: str, number: str, unit: str) -> str:
@@ -98,6 +99,7 @@ def normalise(text: str) -> str:
     # "6 недели" / "1 месец" -> days, so duration and follow-up compare in one unit. ponytail: month = 30 days.
     t = re.sub(r"\b(\d+)\s+недел\w*", lambda m: f"{int(m[1]) * 7} дена", t)
     t = re.sub(r"\b(\d+)\s+месец\w*", lambda m: f"{int(m[1]) * 30} дена", t)
+    t = re.sub(r"\bод\s+вчера\b", "од 1 ден", t)  # "повраќа од вчера" = duration 1 day
     for pat, unit in UNITS:
         t = re.sub(pat, unit, t)
     return t
@@ -284,7 +286,7 @@ def check_medication(i: int, med: dict, sents) -> list[Fact]:
 RULES = {
     **dict.fromkeys(NUMERIC, check_numeric),
     "fever": check_fever,
-    **dict.fromkeys(["symptoms", "allergies", "diagnosis", "therapy"], check_entity),
+    **dict.fromkeys(["symptoms", "allergies", "diagnosis", "therapy", "recommendations"], check_entity),
 }
 
 

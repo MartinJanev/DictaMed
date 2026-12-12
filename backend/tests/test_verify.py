@@ -162,7 +162,8 @@ def test_negated_symptom_contradicted():
 
 
 def test_field_without_rule_needs_review():
-    assert status(fixture("DM_001", recommendations=["одмор"]), "recommendations[0]") == "REVIEW_REQUIRED"
+    assert status(fixture("DM_001", medications=[]), "medications") == "REVIEW_REQUIRED"
+    assert status(fixture("DM_001", recommendations=["одмор"]), "recommendations[0]") != "SUPPORTED"  # has a rule now
 
 
 # --- 4. "Внеси грешка" returns source: injected ---
@@ -358,3 +359,19 @@ def test_question_is_never_evidence():  # a check-up conversation: the question 
 
 def test_question_still_marks_a_topic_as_missing():  # „Дали имате алергии? Да, на пеницилин.“ + no allergies
     assert status(verify("Дали имате алергии? Да, на пеницилин."), "allergies") == "MISSING"
+
+
+def test_recommendation_is_checked_against_the_transcript():
+    t = "Препорачувам КТ на мозок и упат кај невролог."
+    assert status(verify(t, recommendations=["КТ на мозок"]), "recommendations[0]") == "SUPPORTED"
+    assert status(verify(t, recommendations=["хоспитализација"]), "recommendations[0]") != "SUPPORTED"
+
+
+def test_since_yesterday_is_one_day():
+    assert status(verify("Повраќање од вчера.", duration_days=1), "duration_days") == "SUPPORTED"
+    assert status(verify("Повраќање од вчера.", duration_days=3), "duration_days") != "SUPPORTED"
+
+
+def test_held_out_drugs_are_known():
+    facts = verify("Терапија фуросемид 40 милиграми.", medications=[{"name": "фуросемид", "dose": 40, "unit": "mg"}])
+    assert status(facts, "medications[0].name") == status(facts, "medications[0].dose") == "SUPPORTED"
