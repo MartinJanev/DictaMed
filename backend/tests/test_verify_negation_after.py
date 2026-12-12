@@ -5,8 +5,17 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.schema import Report
+from app.routers import verify as verify_router
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def dictation_rules_only(monkeypatch):
+    """These tests check the rules against the dictation; the report minimum has its own (test_required.py)."""
+    monkeypatch.setattr(verify_router, "required_facts", lambda report, facts: [])
+
+
 EMPTY = dict.fromkeys(Report.model_fields)
 
 

@@ -18,7 +18,7 @@ const FIELD: Record<string, string> = {
   symptoms: "Симптоми", duration_days: "Траење (дена)", fever: "Треска", temperature_c: "Температура",
   spo2: "Сатурација", pulse_bpm: "Пулс", bp_systolic: "Систолен притисок", bp_diastolic: "Дијастолен притисок",
   allergies: "Алергии", medications: "Лекови", recommendations: "Препораки", follow_up_days: "Контрола по (дена)",
-  diagnosis: "Дијагноза", therapy: "Терапија",
+  diagnosis: "Дијагноза", therapy: "Терапија", measurements: "Мерења",
 };
 const PART: Record<string, string> = { name: "име", dose: "доза", unit: "единица", frequency: "честота" };
 
@@ -85,16 +85,19 @@ export default function EvidencePanel({
   // Whole-report status, derived from the facts: says "matches the dictation", never "medically correct".
   const empty = !!report && Object.values(report).every((v) => v == null); // the server refuses it too (409)
   const has = (...s: Status[]) => facts.some((f) => s.includes(f.status));
+  // A contradiction or an omission is fixed in the report (or the transcript), never ticked; only doubts are confirmed.
+  const mustFix = (f: Fact) => f.status === "CONTRADICTED" || f.status === "MISSING";
+  // The report minimum (server: required_facts): filled in by the doctor, never ticked.
+  const required = (f: Fact) => f.status === "MISSING" && !!f.reason?.startsWith("задолжително");
   const overall: [string, string] | null = !report ? null
     : empty ? ["bad", "Празен извештај"]
-    : has("CONTRADICTED", "MISSING") ? ["bad", "Неусогласен со диктатот: противречност или испуштен факт"]
+    : facts.some((f) => mustFix(f) && !required(f)) ? ["bad", "Неусогласен со диктатот: противречност или испуштен факт"]
+    : facts.some(required) ? ["bad", "Нецелосен извештај: пополнете ги задолжителните полиња"]
     : has("UNSUPPORTED", "REVIEW_REQUIRED") ? ["warn", "Потребна е проверка"]
     : ["ok", "Усогласен со диктатот"];
   const counts = (Object.keys(STATUS) as Status[])
     .map((st) => [st, facts.filter((f) => f.status === st).length] as const)
     .filter(([, n]) => n > 0);
-  // A contradiction or an omission is fixed in the report (or the transcript), never ticked; only doubts are confirmed.
-  const mustFix = (f: Fact) => f.status === "CONTRADICTED" || f.status === "MISSING";
   const toFix = facts.filter(mustFix).length;
   const pending = facts.filter((f) => f.status !== "SUPPORTED" && !mustFix(f) && !acknowledged.includes(f.field)).length;
 
@@ -161,7 +164,9 @@ export default function EvidencePanel({
                 <div className={"dm-fact-reason dm-reason-" + f.status}>{f.reason}</div>
               )}
               {mustFix(f) && (
-                <div className="dm-fact-ack">Поправете ја вредноста во извештајот, или транскриптот ако Whisper погрешил.</div>
+                <div className="dm-fact-ack">{required(f)
+                  ? "Задолжително: пополнете го полето во извештајот."
+                  : "Поправете ја вредноста во извештајот, или транскриптот ако Whisper погрешил."}</div>
               )}
               {f.status !== "SUPPORTED" && !mustFix(f) && (
                 <label className="dm-fact-ack" onClick={(e) => e.stopPropagation()}>

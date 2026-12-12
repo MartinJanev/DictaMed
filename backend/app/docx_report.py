@@ -24,6 +24,7 @@ FIELD = {
     "spo2": "Сатурација", "pulse_bpm": "Пулс", "bp_systolic": "Систолен притисок",
     "bp_diastolic": "Дијастолен притисок", "allergies": "Алергии", "medications": "Лекови",
     "recommendations": "Препораки", "follow_up_days": "Контрола", "diagnosis": "Дијагноза", "therapy": "Терапија",
+    "measurements": "Мерења",
 }
 PART = {"name": "име", "dose": "доза", "unit": "единица", "frequency": "честота"}
 STATUS = {

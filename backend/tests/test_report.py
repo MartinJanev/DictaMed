@@ -16,8 +16,17 @@ from fastapi.testclient import TestClient
 from openai import OpenAI
 from pydantic import ValidationError
 from scripts.error_injection import examples
+from app.routers import verify as verify_router
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def dictation_rules_only(monkeypatch):
+    """These tests check the rules against the dictation; the report minimum has its own (test_required.py)."""
+    monkeypatch.setattr(verify_router, "required_facts", lambda report, facts: [])
+
+
 demo = [case for case in load_fixtures() if case["id"] in {"DM_001", "DM_002", "DM_003"}]
 EMPTY = dict.fromkeys(Report.model_fields)
 

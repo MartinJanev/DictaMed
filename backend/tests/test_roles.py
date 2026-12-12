@@ -6,8 +6,18 @@ from docx import Document
 from fastapi.testclient import TestClient
 
 from app.main import app
+import pytest
+from app.routers import verify as verify_router
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def dictation_rules_only(monkeypatch):
+    """These tests check the rules against the dictation; the report minimum has its own (test_required.py)."""
+    monkeypatch.setattr(verify_router, "required_facts", lambda report, facts: [])
+
+
 COUGH = "Пациентот има кашлица пет дена. Сатурација 96%."
 BASE = {"symptoms": ["кашлица"], "duration_days": 5, "spo2": 96}
 GP_DONE = ("Пациентот има кашлица пет дена. Сатурација 96%. Дијагноза акутен бронхитис. "

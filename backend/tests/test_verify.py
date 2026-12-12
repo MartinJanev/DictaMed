@@ -7,8 +7,18 @@ from app.main import app
 from app.routers.verify import flatten
 from app.samples import load_fixtures
 from app.schema import Report
+import pytest
+from app.routers import verify as verify_router
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def dictation_rules_only(monkeypatch):
+    """These tests check the rules against the dictation; the report minimum has its own (test_required.py)."""
+    monkeypatch.setattr(verify_router, "required_facts", lambda report, facts: [])
+
+
 FX = {fx["id"]: fx for fx in load_fixtures()}
 VITALS = ("Пулс 80 удари во минута. Крвен притисок сто и дваесет на осумдесет. Температура 38,5 степени. "
           "Има 72 години. Контрола за седум дена.")
