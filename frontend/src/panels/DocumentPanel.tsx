@@ -35,7 +35,12 @@ const ENGINES = [
   ["dots.mocr", "dots.mocr"],
 ] as const;
 
-export default function DocumentPanel({ report }: { report: Report | null }) {
+interface Props {
+  report: Report | null;
+  onText?: (text: string) => void; // no dictation yet: the masked document text becomes the source of the report
+}
+
+export default function DocumentPanel({ report, onText }: Props) {
   const [doc, setDoc] = useState<DocumentResult | null>(null);
   const [engine, setEngine] = useState<string>(ENGINES[0][0]);
   const [warnings, setWarnings] = useState<Warning[]>([]);
@@ -55,6 +60,8 @@ export default function DocumentPanel({ report }: { report: Report | null }) {
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.detail ?? `HTTP ${r.status}`);
       setDoc(body as DocumentResult);
+      // /report refuses text that already holds mask tags, so they become a neutral word (identifiers stay gone).
+      if (!report && onText && body.text?.trim()) onText(body.text.replace(/\[[A-Z]+_\d+\]/g, "(скриено)"));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

@@ -51,7 +51,7 @@ export default function App() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
         <div>
           <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
-          <DocumentPanel report={report} />
+          <DocumentPanel report={report} onText={(t) => onTranscript(t, "live")} />
         </div>
         <ReportPanel report={report} source={reportSource} onChange={setReport} />
         <EvidencePanel

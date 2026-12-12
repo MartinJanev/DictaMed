@@ -27,7 +27,10 @@ const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитн
 export default function EvidencePanel({
   transcript, report, facts, transcriptSource = "live", injectError, onInjectError, doctorProfile, onSelect,
 }: Props) {
-  const [doctor, setDoctor] = useState("");
+  // Demo value so the export works at once; the doctor overwrites it.
+  const [doctor, setDoctor] = useState(
+    `д-р Демо Лекар\nДемо клиника, општа медицина\nТермин: ${new Date().toLocaleDateString("mk-MK")} ${new Date().toLocaleTimeString("mk-MK", { hour: "2-digit", minute: "2-digit" })}`,
+  );
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const [sha, setSha] = useState("");
   const [reportId, setReportId] = useState("");
