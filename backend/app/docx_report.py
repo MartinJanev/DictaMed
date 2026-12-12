@@ -157,7 +157,7 @@ def _cell_text(cell, text: str, *, bold=False, size=9.5, color=None) -> None:
 def build(*, report: dict, facts, transcript_hidden: str, doctor: str, patient: str | None,
           source: str, acknowledged: list[str], report_id: str, digest: str, now: datetime,
           hide=lambda text: text, report_source: str | None = None, role: str | None = None,
-          referred: bool = False, original_hidden: str | None = None) -> bytes:
+          referred: bool = False, original_hidden: str | None = None, used_document: bool = False) -> bytes:
     doc = Document()
     style = doc.styles["Normal"]
     style.font.name = FONT
@@ -187,6 +187,8 @@ def build(*, report: dict, facts, transcript_hidden: str, doctor: str, patient: 
         _para(doc, "Извор: кеширан пример.", size=9, color=GREY, after=6)
     if report_source in ORIGIN:  # rules = no model wrote this draft; the reader must know
         _para(doc, f"Нацрт: {ORIGIN[report_source]}", size=9, color=GREY, after=6)
+    if used_document:  # the previous document was a second witness in the check (never a source of values)
+        _para(doc, "Користен претходен документ за проверка.", size=9, color=GREY, after=6)
 
     # Patient and doctor
     if patient and patient.strip():

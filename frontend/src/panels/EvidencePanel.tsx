@@ -197,7 +197,7 @@ export default function EvidencePanel({
               <div className="dm-fact-top">
                 <span className="dm-fact-field">{label(f.field)}</span>
                 <span className="dm-fact-value">{show(f.value)}{f.unit && ` ${f.unit}`}</span>
-                <span className={"dm-badge st-" + f.status} title={f.status}>{STATUS[f.status]}</span>
+                <span className={"dm-badge st-" + f.status} title={f.status}>{required(f) ? "Задолжително" : STATUS[f.status]}</span>
               </div>
               {f.evidence && <div className="dm-fact-evidence">„{maskText(f.evidence)}“</div>}
               {f.reason && f.status !== "SUPPORTED" && (

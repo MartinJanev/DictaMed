@@ -62,3 +62,10 @@ def test_the_upload_itself_returns_signed_sections_the_check_trusts(monkeypatch)
     assert len(d["sig"]) == 64
     got = facts({"sections": d["sections"], "patient_match": d["patient_match"], "sig": d["sig"]})
     assert got["diagnosis"]["status"] == "REVIEW_REQUIRED" and got["allergies"]["status"] == "REVIEW_REQUIRED"
+
+
+def test_docx_says_the_document_was_used():
+    import io
+    from docx import Document
+    r = export(doc(), ["diagnosis", "allergies"])
+    assert any(p.text == "Користен претходен документ за проверка." for p in Document(io.BytesIO(r.content)).paragraphs)

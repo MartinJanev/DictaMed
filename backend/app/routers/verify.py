@@ -660,7 +660,7 @@ def export(body: ExportRequest):
     # transcript when Whisper misheard), never ticked away; only doubts get the doctor's "Потврдувам".
     report = body.report.model_dump()
     facts, _ = check(body.transcript, report, False)
-    from app.routers.document import FROM_DOC, document_facts  # here: document.py imports this module
+    from app.routers.document import FROM_DOC, document_facts, trusted  # here: document.py imports this module
     conflicts = document_facts(report, body.document, facts)  # also marks undictated facts the document names
     checked = len(facts)  # the threshold below judges the draft, not the completeness checks
     facts += required_facts(report, facts)
@@ -685,6 +685,7 @@ def export(body: ExportRequest):
 
     content = docx_report.build(
         report=body.report.model_dump(), facts=facts, transcript_hidden=_hide(body.transcript),
+        used_document=trusted(body.document) is not None,
         original_hidden=_hide(body.transcript_original)
         if body.transcript_original and body.transcript_original.strip() != body.transcript.strip() else None,
         doctor=body.doctor, patient=body.patient, source=body.source, acknowledged=body.acknowledged,
