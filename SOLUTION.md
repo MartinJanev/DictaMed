@@ -30,4 +30,6 @@ Whisper MK, GLiNER и Qwen4 преку ВЕЗИЛКА. FastAPI, Pydantic, RapidF
 
 ## Link
 
+[Апликацијата на RepoRun](https://team22--ajhak.reporun.finki.net.mk)
+
 [Репозиториум на тимот](https://github.com/MartinJanev/DictaMed)
