@@ -2,13 +2,15 @@
 // App.tsx re-runs /verify after every report edit; confirmations reset with each new set of facts.
 import { useEffect, useState } from "react";
 import type { Fact, Report, Status, TranscriptSource } from "../api";
+import "./EvidencePanel.css";
 
-const COLOR: Record<Status, string> = {
-  SUPPORTED: "green",
-  CONTRADICTED: "red",
-  UNSUPPORTED: "orange",
-  MISSING: "gray",
-  REVIEW_REQUIRED: "goldenrod",
+// Icon + label, never colour alone (colour-blind doctors); colours live in EvidencePanel.css by data-status.
+const LABEL: Record<Status, [string, string]> = {
+  SUPPORTED: ["✓", "Потврдено во транскриптот"],
+  CONTRADICTED: ["✕", "Противречи на транскриптот"],
+  UNSUPPORTED: ["!", "Нема доказ"],
+  MISSING: ["!", "Испуштено од извештајот"],
+  REVIEW_REQUIRED: ["?", "Потребна проверка"],
 };
 
 interface Props {
@@ -47,10 +49,10 @@ export default function EvidencePanel({
   const empty = !!report && Object.values(report).every((v) => v == null); // the server refuses it too (409)
   const has = (...s: Status[]) => facts.some((f) => s.includes(f.status));
   const overall: [string, string] | null = !report ? null
-    : empty ? ["red", "Празен извештај"]
-    : has("CONTRADICTED", "MISSING") ? ["red", "Неусогласен со диктатот: противречност или испуштен факт"]
-    : has("UNSUPPORTED", "REVIEW_REQUIRED") ? ["goldenrod", "Потребна е проверка"]
-    : ["green", "Усогласен со диктатот"];
+    : empty ? ["bad", "✕ Празен извештај"]
+    : has("CONTRADICTED", "MISSING") ? ["bad", "✕ Неусогласен со диктатот: противречност или испуштен факт"]
+    : has("UNSUPPORTED", "REVIEW_REQUIRED") ? ["warn", "? Потребна е проверка"]
+    : ["ok", "✓ Усогласен со диктатот"];
   const pending = facts.filter((f) => f.status !== "SUPPORTED" && !acknowledged.includes(f.field)).length;
 
   async function exportDocx() {
@@ -77,30 +79,36 @@ export default function EvidencePanel({
   }
 
   return (
-    <section>
+    <section className="dm-evidence">
       <h2>Докази</h2>
-      <label>
+      <label className="dm-check">
         <input type="checkbox" checked={injectError} onChange={(e) => onInjectError(e.target.checked)} />
         Внеси грешка (симулирана, само за демо)
       </label>
       {injectError && (
-        <p><mark>СИМУЛИРАНА ГРЕШКА: резултатите се означени source: injected</mark></p>
+        <p className="dm-injected">СИМУЛИРАНА ГРЕШКА: резултатите се означени source: injected</p>
       )}
       {overall && (
-        <p role="status" style={{ borderLeft: `6px solid ${overall[0]}`, paddingLeft: 8 }}>
+        <p role="status" className="dm-overall" data-tone={overall[0]}>
           <b>{overall[1]}</b>
           <br /><small>Проверка наспроти транскриптот, не медицинска проценка.</small>
         </p>
       )}
-      <ul>
+      <ul className="dm-facts">
         {facts.map((f) => (
-          <li key={f.field} onClick={() => onSelect?.(f.span ?? null)}
-              style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8, cursor: onSelect ? "pointer" : undefined }}>
-            <b>{f.field}</b>: {show(f.value)}{f.unit && ` ${f.unit}`} — {f.status}
-            {f.evidence && <div><small>„{f.evidence}“</small></div>}
-            {f.reason && f.status !== "SUPPORTED" && <div><small style={{ color: COLOR[f.status] }}>{f.reason}</small></div>}
+          <li key={f.field} data-status={f.status} onClick={() => onSelect?.(f.span ?? null)}
+              style={{ cursor: onSelect ? "pointer" : undefined }}>
+            <div className="dm-fact-head">
+              <span className="dm-badge" title={f.status}>
+                <span aria-hidden="true">{LABEL[f.status][0]}</span> {LABEL[f.status][1]}
+              </span>
+              <code>{f.status}</code>
+            </div>
+            <div><b>{f.field}</b>: {show(f.value)}{f.unit && ` ${f.unit}`}</div>
+            {f.evidence && <div className="dm-evidence-text">„{f.evidence}“</div>}
+            {f.reason && f.status !== "SUPPORTED" && <div className="dm-reason">{f.reason}</div>}
             {f.status !== "SUPPORTED" && (
-              <label>
+              <label className="dm-check">
                 <input
                   type="checkbox"
                   checked={acknowledged.includes(f.field)}
@@ -115,7 +123,7 @@ export default function EvidencePanel({
         ))}
       </ul>
       {doctorProfile
-        ? <p style={{ whiteSpace: "pre-line" }}><small>{doctorProfile}</small></p>
+        ? <p className="dm-signer">{doctorProfile}</p>
         : (
           <label style={{ display: "block" }}>
             <small>Лекар и термин (се пишува во DOCX)</small>
@@ -128,7 +136,7 @@ export default function EvidencePanel({
             />
           </label>
         )}
-      <button disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
+      <button className="dm-approve" disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
       </button>
       {(() => {
@@ -143,7 +151,7 @@ export default function EvidencePanel({
           <p style={{ color: "#8a5a00" }}><small>За извоз: {why.join("; ")}.</small></p>
         );
       })()}
-      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
+      {error && <p role="alert" className="dm-error">{error}</p>}
       {sha && <footer><small>Број на извештај: <code>{reportId}</code> · SHA-256: <code>{sha}</code></small></footer>}
     </section>
   );

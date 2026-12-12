@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.routers.verify import flatten
 from app.samples import load_fixtures
+from app.schema import Report
 
 client = TestClient(app)
 FX = {fx["id"]: fx for fx in load_fixtures()}
@@ -458,3 +459,10 @@ def test_left_out_referral_is_missing_even_with_other_recommendations():
     assert status(facts, "recommendations") == "MISSING" and "пулмолог" in facts["recommendations"]["reason"]
     assert "recommendations" not in verify("Се препорачува одмор и упат кај пулмолог.",
                                            recommendations=["одмор", "упат кај пулмолог"])
+
+
+def test_one_flag_per_left_out_recommendation_sentence():  # two rules, one sentence: no duplicate field (React key)
+    t = "Се препорачува одмор и упат кај пулмолог."
+    fields = [f["field"] for f in client.post("/verify", json={"transcript": t, "report": {
+        **dict.fromkeys(Report.model_fields), "recommendations": ["одмор"]}}).json()["facts"]]
+    assert fields.count("recommendations") == 1

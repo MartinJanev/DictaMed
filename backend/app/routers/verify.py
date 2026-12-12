@@ -81,11 +81,13 @@ NUMERIC = {
 _BARE_END = r"(?![.,]?\d)(?!\s*(?:ден|дни|недел|месец|час|год))"
 BARE = {"pulse_bpm": rf"\bпулс\w*\s+({N}){_BARE_END}",
         "temperature_c": rf"\bтемператур\w*\s+({N}){_BARE_END}"}
+# „Покачена температура. 38 степени …“: the parameter, then its number + unit opening the next sentence.
+NEXT = {"temperature_c": rf"^({N})\s*(?:степен|°)", "spo2": rf"^({N})\s*%", "pulse_bpm": rf"^({N})\s*удар"}
 # The sentence a non-numeric field is dictated in. A drug in an allergy sentence is not a medication.
 ANCHOR = {
     "fever": r"температур|треск|фебрил",
     "allergies": r"алерг",
-    "medications": rf"^(?!.*алерг).*(?:терапиј|{'|'.join(DRUGS)})",
+    "medications": rf"^(?!.*алерг).*(?:(?<!симптоматска )терапиј|{'|'.join(DRUGS)})",  # „симптоматска терапија“ names no drug
     "therapy": r"терапиј",
     "diagnosis": r"дијагноз",
 }
@@ -159,6 +161,18 @@ def negated(norm: str, pattern: str) -> bool:
     return i is not None and bool(NEGATIONS & set(tokens[max(0, i - 3):i]))
 
 
+# Negation AFTER the term: „Пневмонија не е потврдена.“, „Пневмонија е исклучена.“ (up to 2 words in between).
+NEG_AFTER = re.compile(r"^(?:\w+\s+){0,2}?(?:не\s+(?:е|се)\s+потврд|е\s+исклуч|се\s+исклучува|исклучен|отфрлен|не\s+постои)")
+# A diagnosis the doctor only suspects or still has to rule out is not a stated diagnosis.
+UNCERTAIN = re.compile(r"сомнев|сомнени|суспект|сусп\b|да\s+се\s+исклуч|се\s+исклучи\b|можн[аео]?\s+\w*\s*дијагноз")
+
+
+def negated_after(norm: str, pattern: str) -> bool:
+    """A negation right after the first term matching pattern (same sentence)."""
+    m = re.search(rf"\w*(?:{pattern})\w*", norm)
+    return bool(m and NEG_AFTER.search(norm[m.end():].lstrip()))
+
+
 def same_word(term: str, token: str) -> bool:
     """Exact, or same stem for longer words (пеницилин ~ пеницилинот, градите ~ гради)."""
     return term == token or (len(term) > 3 and token.startswith(term[:max(4, len(term) - 2)]))
@@ -199,6 +213,12 @@ def check_numeric(field, value, sents) -> Fact:
                     return fact(field, value, Status.SUPPORTED, s, unit=unit)
                 return fact(field, value, Status.CONTRADICTED, s, f"транскрипт: {m[group]} {unit}", unit)
     if keyword and (s := find(sents, keyword)):
+        after = sents[sents.index(s) + 1:sents.index(s) + 2]
+        if field in NEXT and after and (m := re.search(NEXT[field], after[0][3])):
+            if num(m[1]) != num(value):
+                return fact(field, value, Status.CONTRADICTED, after[0], f"транскрипт: {m[1]} {unit}", unit)
+            # Never SUPPORTED across sentences: the number may belong to something else. The doctor confirms.
+            return fact(field, value, Status.REVIEW_REQUIRED, after[0], "бројката е во следната реченица", unit)
         return fact(field, value, Status.REVIEW_REQUIRED, s, "параметарот е спомнат, но без бројка и единица", unit)
     return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот", unit=unit)
 
@@ -250,13 +270,21 @@ def check_entity(field, value, sents) -> Fact:
     tokens = re.findall(r"\w+", s[3])
     hits = sum(any(same_word(t, tok) for tok in tokens) for t in terms)
     if terms and hits == len(terms):
-        if base in ("symptoms", "therapy", "medications", "diagnosis", "recommendations") and negated(s[3], re.escape(terms[0][:max(4, len(terms[0]) - 2)])):
+        stem = re.escape(terms[0][:max(4, len(terms[0]) - 2)])
+        if base in ("symptoms", "therapy", "medications", "diagnosis", "recommendations") and (
+                negated(s[3], stem) or negated_after(s[3], stem)):
             return fact(field, value, Status.CONTRADICTED, s, "негирано во транскриптот")
+        if base == "diagnosis" and UNCERTAIN.search(s[3]) and not UNCERTAIN.search(v):  # value keeps the doubt: fine
+            return fact(field, value, Status.REVIEW_REQUIRED, s, "сомнение или дијагноза за исклучување, не потврдена дијагноза")
         if base == "therapy" and (sus := suspect_drug(str(value))):
             return fact(field, value, Status.REVIEW_REQUIRED, s,
                         f"„{sus[0]}“ не е познат лек, можна грешка при препознавање: „{sus[1]}“?")
         return fact(field, value, Status.SUPPORTED, s)
     if anchor:  # the field is dictated, but with a different entity (пеницилин -> аспирин)
+        said = re.split(r"дијагноз\w*", anchor[3])[-1]
+        if base == "diagnosis" and fuzz.ratio(v.replace(" ", ""), re.sub(r"\W", "", said)) >= 80:
+            # „Акутерингитис“ for „акутен фарингитис“: Whisper broke the term; flag, never decide which is right.
+            return fact(field, value, Status.REVIEW_REQUIRED, anchor, "можна грешка при препознавање на говорот")
         return fact(field, value, Status.CONTRADICTED, anchor, "транскриптот вели друго")
     if hits:
         return fact(field, value, Status.REVIEW_REQUIRED, s, "делумно совпаѓање")
@@ -357,6 +385,28 @@ def left_out(field: str, values: list, pattern: str, sents) -> list[Fact]:
     return out
 
 
+def left_out_recommendations(values: list, sents) -> list[Fact]:
+    """„Се препорачува одмор и доволно течности.“ -> [одмор] misses „доволно течности“.
+
+    Items after „препорачува“ / „препорака:“ split on commas and „и“; an item is covered when any of its longer
+    words matches a reported recommendation (or therapy) word. Negated („не се препорачува“) sentences are skipped.
+    ponytail: one MISSING per sentence; a paraphrase with no shared word stem is a false alarm.
+    """
+    have = [w for v in values for w in re.findall(r"\w+", normalise(str(v))) if len(w) > 3]
+    out = []
+    for s in sents:
+        m = re.search(r"препорач\w*\s*:?\s*|препорак\w*\s*:\s*", s[3])
+        if not m or negated(s[3], r"препорач|препорак"):
+            continue
+        for item in re.split(r",|\s+и\s+", s[3][m.end():]):
+            words = [w for w in re.findall(r"\w+", item) if len(w) > 3]
+            if words and not any(same_word(h, w) or same_word(w, h) for w in words for h in have):
+                out.append(fact("recommendations", None, Status.MISSING, s,
+                                f"„{item.strip()}“ во транскриптот, а не во извештајот"))
+                break
+    return out
+
+
 # Clinical plausibility: illustrative, NOT clinically validated. Flags a matching but implausible value for review.
 # ponytail: a few ranges + one drug class; extend with a clinician, never auto-correct.
 RANGE = {"spo2": (50, 100), "temperature_c": (34, 43), "pulse_bpm": (30, 220),
@@ -413,6 +463,10 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
     for field, pattern in (("symptoms", SYMPTOM), ("recommendations", r"упат|хоспитализ")):
         if report.get(field):  # None and [] are handled by missing() and check_entity
             facts += left_out(field, report[field], pattern, said)
+    if report.get("recommendations"):
+        covered = list(report["recommendations"]) + ([report["therapy"]] if report.get("therapy") else [])
+        flagged = {f.span for f in facts if f.field == "recommendations"}  # left_out() saw the referral: one flag
+        facts += [f for f in left_out_recommendations(covered, said) if f.span not in flagged]
     return facts + missing(report, sents), injected is not None
 
 

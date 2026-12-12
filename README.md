@@ -1,8 +1,8 @@
 # ДиктаМед Guard
 
-Live app: https://team22--ajhak.reporun.finki.net.mk (RepoRun team22, team access; a push to `master` redeploys via webhook; push `master` first: `git push origin develop:master && git push origin develop`).
+Live app: https://team22--ajhak.reporun.finki.net.mk (RepoRun team22). Only `master` is used: every push to `master` redeploys via webhook; nobody redeploys by hand.
 
-Full plan: `docs/ДиктаМед Guard — документација за почеток (AJ HACK 2026).md`.
+Solution and measured results: [`SOLUTION.md`](SOLUTION.md), [`eval/RESULTS.md`](eval/RESULTS.md). Current tasks per member: `docs/задачи-*.md`. The kickoff plan (`docs/ДиктаМед Guard — документација за почеток (AJ HACK 2026).md`) is kept as history.
 
 ## Run locally
 
@@ -24,4 +24,4 @@ cd backend && ../.venv/bin/pytest
 
 **Shared** (change only after agreeing in the team channel): `backend/app/schema.py` + `frontend/src/api.ts` (same contract, keep in sync), `backend/app/vezilka.py`, `backend/app/samples.py`, `frontend/src/App.tsx`, `samples/fixtures/`.
 
-Every router starts as a stub that returns fixture data, so the app works end to end from the first commit. Replace your stub; read your input from fixtures, never from another slice. `master` must always deploy.
+Before every push: `cd backend && pytest` green and `cd frontend && npm run build` succeeds. `master` must always deploy.
