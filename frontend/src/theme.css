@@ -174,3 +174,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dm-transcript-tools { display: flex; align-items: center; gap: 10px; }
 .dm-link { border: 0; background: none; padding: 0; color: var(--dm-blue); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .dm-pii { background: var(--dm-grey-bg); color: var(--dm-muted); border-radius: 4px; padding: 0 4px; font-size: .9em; }
+
+/* ---------- phone: one-line header, even side padding, nothing wider than the screen ---------- */
+html, body { overflow-x: hidden; }
+img, video, canvas, pre, table { max-width: 100%; }
+@media (max-width: 760px) {
+  .dm-topbar { height: auto; min-height: 52px; padding: 8px 16px; gap: 10px; }
+  .dm-brand { font-size: 16px; gap: 8px; white-space: nowrap; }
+  .dm-brand small { display: none; }
+  .dm-topbar-right { gap: 8px; }
+  .dm-topbar-right > span:not(.dm-demo-chip) { display: none; }
+  .dm-demo-chip { white-space: nowrap; font-size: 11px; padding: 3px 8px; }
+  .dm-page { padding: 16px 16px 32px; }
+  .dm-page-title h1 { font-size: 20px; }
+  .dm-page-title p { font-size: 13px; }
+  .dm-panel, .dm-profile { margin-left: 0; margin-right: 0; }
+}
+@media (max-width: 340px) {
+  .dm-demo-chip { display: none; }
+  .dm-page { padding: 12px 12px 28px; }
+}
