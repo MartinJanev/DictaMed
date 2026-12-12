@@ -283,3 +283,31 @@ def test_measured_temperature_is_not_a_fever_statement():
     assert status(verify("Температура 36,6 степени.", fever=False), "fever") == "REVIEW_REQUIRED"
     assert export_report(t, {"fever": True, "temperature_c": 37.5}).status_code == 409
     assert status(verify("Има треска, температура 39 степени.", fever=True), "fever") == "SUPPORTED"
+
+
+def test_negated_drug_is_not_therapy():
+    t = "Не му дадов амоксицилин 500 милиграми."
+    med = {"medications": [{"name": "амоксицилин", "dose": 500, "unit": "mg"}]}
+    assert status(verify(t, **med), "medications[0].name") == "CONTRADICTED"
+    assert status(verify(t, therapy="амоксицилин 500 mg"), "therapy") == "CONTRADICTED"
+    assert export_report(t, med).status_code == 409
+    assert status(verify(AMOX, **med), "medications[0].name") == "SUPPORTED"
+
+
+# Clinical plausibility: illustrative rules, not clinically validated. Flag for review, never fix.
+def test_impossible_values_need_review():
+    assert status(verify("Сатурација 101 процент.", spo2=101), "spo2") == "REVIEW_REQUIRED"
+    assert export_report("Сатурација 101 процент.", {"spo2": 101}).status_code == 409
+    assert status(verify("Температура 45 степени.", temperature_c=45), "temperature_c") == "REVIEW_REQUIRED"
+    facts = verify("Крвен притисок 80 на 120.", bp_systolic=80, bp_diastolic=120)
+    assert status(facts, "bp_systolic") == "REVIEW_REQUIRED"
+
+
+def test_penicillin_allergy_with_amoxicillin_needs_review():
+    t = "Алергичен е на пеницилин. " + AMOX
+    report = {"allergies": ["пеницилин"], "medications": [{"name": "амоксицилин", "dose": 500, "unit": "mg",
+                                                           "frequency": "два пати дневно"}]}
+    facts = verify(t, **report)
+    assert status(facts, "medications[0].name") == "REVIEW_REQUIRED"
+    assert "пеницилин" in facts["medications[0].name"]["reason"]
+    assert export_report(t, report).status_code == 409

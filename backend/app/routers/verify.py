@@ -202,7 +202,7 @@ def check_entity(field, value, sents) -> Fact:
     tokens = re.findall(r"\w+", s[3])
     hits = sum(any(same_word(t, tok) for tok in tokens) for t in terms)
     if terms and hits == len(terms):
-        if base == "symptoms" and negated(s[3], re.escape(terms[0][:max(4, len(terms[0]) - 2)])):
+        if base in ("symptoms", "therapy", "medications") and negated(s[3], re.escape(terms[0][:max(4, len(terms[0]) - 2)])):
             return fact(field, value, Status.CONTRADICTED, s, "негирано во транскриптот")
         if base == "therapy" and (sus := suspect_drug(str(value))):
             return fact(field, value, Status.REVIEW_REQUIRED, s,
@@ -283,6 +283,33 @@ def missing(report: dict, sents) -> list[Fact]:
     return out
 
 
+# Clinical plausibility: illustrative, NOT clinically validated. Flags a matching but implausible value for review.
+# ponytail: a few ranges + one drug class; extend with a clinician, never auto-correct.
+RANGE = {"spo2": (50, 100), "temperature_c": (34, 43), "pulse_bpm": (30, 220),
+         "bp_systolic": (60, 260), "bp_diastolic": (30, 160)}
+PENICILLINS = ("пеницилин", "амоксицилин")
+
+
+def plausible(facts: list[Fact], report: dict) -> None:
+    def flag(f, why):
+        if f.status == Status.SUPPORTED:
+            f.status, f.reason = Status.REVIEW_REQUIRED, why
+        else:
+            f.reason = f"{f.reason}; {why}" if f.reason else why
+
+    by = {f.field: f for f in facts}
+    for field, (lo, hi) in RANGE.items():
+        if field in by and by[field].value is not None and not lo <= num(by[field].value) <= hi:
+            flag(by[field], f"клинички неверојатно (очекувано {lo}–{hi})")
+    sys, dia = report.get("bp_systolic"), report.get("bp_diastolic")
+    if sys is not None and dia is not None and num(sys) <= num(dia) and "bp_systolic" in by:
+        flag(by["bp_systolic"], "систолниот не е поголем од дијастолниот")
+    if any(any(same_word("пеницилин", w) for w in re.findall(r"\w+", str(a).lower())) for a in report.get("allergies") or []):
+        for f in facts:
+            if f.field.endswith(".name") and any(same_word(p, str(f.value).lower()) for p in PENICILLINS):
+                flag(f, f"алергија на пеницилин, а {f.value} е од истата група")
+
+
 def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact], bool]:
     """-> (facts, whether an error was injected)."""
     injected = None
@@ -307,6 +334,7 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
         facts.append(fact("medications", [], Status.REVIEW_REQUIRED, reason="нема правило за ова поле"))
     for i, med in enumerate(meds or []):
         facts += check_medication(i, med, sents)
+    plausible(facts, report)
     return facts + missing(report, sents), injected is not None
 
 
