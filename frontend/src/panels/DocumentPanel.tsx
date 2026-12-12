@@ -85,13 +85,15 @@ export default function DocumentPanel({ report, onText }: Props) {
   const byKind = (k: Kind) => doc?.sections.filter((s) => s.kind === k) ?? [];
 
   return (
-    <section style={{ marginTop: 24, borderTop: "1px solid #ddd", paddingTop: 12 }}>
-      <h2>Претходен документ</h2>
-      <p>
-        <small>
-          Отпусна листа, упат или наод (слика или PDF). Се чита со OCR на ВЕЗИЛКА. Податоците од документот не
-          влегуваат сами во извештајот: само се споредуваат со диктатот. Пример: „Пример: Општа медицина“, па „Пример документ“.
-        </small>
+    <section className="dm-panel" style={{ marginTop: 16 }}>
+      <header className="dm-panel-head">
+        <h2>Претходен документ</h2>
+        <span className="dm-head-right dm-chip">OCR · ВЕЗИЛКА</span>
+      </header>
+      <div className="dm-panel-body">
+      <p className="dm-hint">
+        Отпусна листа, упат или наод (слика или PDF). Без диктат, извештајот се прави од документот; со диктат,
+        документот само се споредува со него.
       </p>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <label>
@@ -103,7 +105,7 @@ export default function DocumentPanel({ report, onText }: Props) {
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
           />
         </label>
-        <button onClick={trySample} disabled={busy}>
+        <button className="dm-btn" onClick={trySample} disabled={busy}>
           Пример документ
         </button>
         <select value={engine} onChange={(e) => setEngine(e.target.value)} disabled={busy}>
@@ -158,10 +160,11 @@ export default function DocumentPanel({ report, onText }: Props) {
               ),
           )}
           {doc.sections.length === 0 && <p>Во документот не се најдени познати наслови (Дијагноза:, Алергии:…).</p>}
-          <button onClick={() => setShowText((v) => !v)}>{showText ? "Скриј" : "Прикажи"} го целиот текст</button>
+          <button className="dm-btn" onClick={() => setShowText((v) => !v)}>{showText ? "Скриј" : "Прикажи"} го целиот текст</button>
           {showText && <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, background: "#f6f6f6", padding: 8 }}>{doc.text}</pre>}
         </>
       )}
+      </div>
     </section>
   );
 }
