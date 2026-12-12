@@ -434,9 +434,31 @@ def plausible(facts: list[Fact], report: dict) -> None:
                 flag(f, f"алергија на пеницилин, а {f.value} е од истата група")
 
 
-def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact], bool]:
-    """-> (facts, whether an error was injected)."""
+# Simulated omission, for the demo: the first of these the dictation mentions is dropped from the report.
+OMIT_ORDER = ("allergies", "medications", "diagnosis", "spo2", "temperature_c", "symptoms",
+              "recommendations", "duration_days", "follow_up_days", "therapy", "fever")
+
+
+def omit_one(transcript: str, report: dict) -> tuple[dict, str | None]:
+    """Drop one dictated fact (set it to None) so the check must report it as MISSING. Never in a DOCX."""
+    sents = sentences(transcript)
+    for field in OMIT_ORDER:
+        if report.get(field) in (None, []):
+            continue
+        dropped = {**report, field: None}
+        if field == "medications":
+            dropped["therapy"] = None  # the therapy line names the same drug; drop both or nothing is missing
+        if any(f.field == field for f in missing(dropped, sents)):
+            return dropped, field
+    return report, None
+
+
+def check(transcript: str, report: dict, inject_error: bool, omit_fact: bool = False) -> tuple[list[Fact], bool]:
+    """-> (facts, whether an error was injected or a fact omitted)."""
     injected = None
+    omitted = None
+    if omit_fact:
+        report, omitted = omit_one(transcript, report)
     if inject_error:  # simulated, for the demo: 96 -> 98, or flip a negation
         if report.get("spo2") is not None:
             report = {**report, "spo2": report["spo2"] + 2}
@@ -469,7 +491,11 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
         facts += [f for f in left_out_recommendations(covered, said) if f.span not in flagged]
     for f in facts:
         in_context(f, report)
-    return facts + missing(report, sents), injected is not None
+    gaps = missing(report, sents)
+    for f in gaps:
+        if f.field == omitted or (omitted == "medications" and f.field == "therapy"):
+            f.reason = f"симулиран пропуст; {f.reason}"
+    return facts + gaps, injected is not None or omitted is not None
 
 
 # The right sentence in the wrong context is not evidence: a green field the doctor never stated is worse than one
@@ -585,7 +611,7 @@ def required_facts(report: dict, facts: list[Fact]) -> list[Fact]:
 @router.post("/verify")
 def verify(body: VerifyRequest) -> VerifyResponse:
     report = body.report.model_dump()
-    facts, injected = check(body.transcript, report, body.inject_error)
+    facts, injected = check(body.transcript, report, body.inject_error, body.omit_fact)
     facts += required_facts(report, facts)
     return VerifyResponse(facts=facts + role_facts(report, body.role, facts), source="injected" if injected else "live")
 

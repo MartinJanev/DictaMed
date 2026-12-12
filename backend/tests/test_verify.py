@@ -546,3 +546,20 @@ def test_docx_has_the_patient_line_when_given():
     without = c.post("/export", json=body)
     assert without.status_code == 200
     assert not any(p.text.startswith("Пациент:") for p in Document(BytesIO(without.content)).paragraphs)
+
+
+# Demo "Испушти факт": one dictated fact is dropped, the check must show it as MISSING, export stays blocked.
+def test_omit_fact_shows_the_dropped_fact_as_missing():
+    from app.samples import load_fixtures
+    for fx in load_fixtures():
+        r = client.post("/verify", json={"transcript": fx["reference_transcript"], "report": fx["gold_report"],
+                                         "omit_fact": True}).json()
+        assert r["source"] == "injected", fx["id"]
+        assert any(f["status"] == "MISSING" and f["reason"].startswith("симулиран пропуст") for f in r["facts"]), fx["id"]
+
+
+def test_omit_fact_off_changes_nothing():
+    from app.samples import load_fixtures
+    fx = load_fixtures()[0]
+    body = {"transcript": fx["reference_transcript"], "report": fx["gold_report"]}
+    assert client.post("/verify", json=body).json() == client.post("/verify", json={**body, "omit_fact": False}).json()

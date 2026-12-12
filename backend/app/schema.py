@@ -76,6 +76,7 @@ class VerifyRequest(BaseModel):
     transcript: str
     report: Report
     inject_error: bool = False
+    omit_fact: bool = False  # demo: drop one dictated fact so the check shows it as MISSING
     role: Role | None = None
 
 

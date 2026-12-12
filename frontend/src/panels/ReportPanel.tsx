@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // OWNER: Member 2 (MakyBoss)
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Medication, Report } from "../api";
 import "./ReportPanel.css";
 
@@ -31,6 +31,11 @@ function ListField({ label, value, change }: {
 }) {
   // Preserve a trailing comma while typing the next item.
   const [draft, setDraft] = useState(value?.join(", ") ?? "");
+  // A new report (or an item removed with ✕) replaces the text, unless it already says the same.
+  useEffect(() => {
+    const typed = draft.split(",").map(s => s.trim()).filter(Boolean).join(", ");
+    if (typed !== (value?.join(", ") ?? "")) setDraft(value?.join(", ") ?? "");
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const none = value?.length === 0;
   return <div className="dm-list">
     <label>{label}
@@ -48,7 +53,24 @@ function ListField({ label, value, change }: {
         onChange={e => { setDraft(""); change(e.target.checked ? [] : null); }} />
       Нема
     </label>
+    {!!value?.length && (
+      <div className="dm-items" aria-label={`${label}: ставки`}>
+        {value.map((item, i) => (
+          <span className="dm-item" key={`${item}-${i}`}>
+            {item}
+            <button type="button" aria-label={`Отстрани „${item}“`} title="Отстрани"
+              onClick={() => { const next = value.filter((_, j) => j !== i); change(next.length ? next : null); }}>✕</button>
+          </span>
+        ))}
+      </div>
+    )}
   </div>;
+}
+
+// ✕ next to a text field: drop the value (the field then reads "Неспоменато" and is checked again).
+function Clear({ show, onClear, what }: { show: boolean; onClear: () => void; what: string }) {
+  return show ? <button type="button" className="dm-clear" aria-label={`Отстрани ${what}`} title="Отстрани"
+    onClick={onClear}>✕</button> : null;
 }
 
 function Medicines({ value, change }: {
@@ -144,10 +166,12 @@ export default function ReportPanel({ report, source, transcript, onChange, pati
     <Medicines value={report.medications} change={medications => update({ medications })} />
     <fieldset>
       <legend>Заклучок</legend>
-      <label>Дијагноза<input value={report.diagnosis ?? ""} placeholder="Неспоменато"
-        onChange={e => update({ diagnosis: e.target.value || null })} /></label>
-      <label>Терапија<textarea rows={2} value={report.therapy ?? ""} placeholder="Неспоменато"
-        onChange={e => update({ therapy: e.target.value || null })} /></label>
+      <label>Дијагноза<span className="dm-with-clear"><input value={report.diagnosis ?? ""} placeholder="Неспоменато"
+        onChange={e => update({ diagnosis: e.target.value || null })} />
+        <Clear show={!!report.diagnosis} what="дијагноза" onClear={() => update({ diagnosis: null })} /></span></label>
+      <label>Терапија<span className="dm-with-clear"><textarea rows={2} value={report.therapy ?? ""} placeholder="Неспоменато"
+        onChange={e => update({ therapy: e.target.value || null })} />
+        <Clear show={!!report.therapy} what="терапија" onClear={() => update({ therapy: null })} /></span></label>
       <ListField label="Препораки" value={report.recommendations}
         change={recommendations => update({ recommendations })} />
     </fieldset>

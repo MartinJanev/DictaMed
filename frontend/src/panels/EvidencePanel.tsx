@@ -36,6 +36,8 @@ interface Props {
   facts: Fact[];
   transcriptSource?: TranscriptSource; // "cached" -> DOCX says "Извор: кеширан пример"
   injectError: boolean;
+  omitFact?: boolean; // demo: a dictated fact dropped from the report
+  onOmitFact?: (v: boolean) => void;
   onInjectError: (v: boolean) => void;
   patient?: string; // header of the DOCX
   onSelect?: (span: [number, number] | null) => void; // 3.3: click a fact -> App marks its evidence in the transcript
@@ -50,7 +52,7 @@ const show = (v: Fact["value"]) =>
   Array.isArray(v) ? "изречно нема" : v === true ? "да" : v === false ? "не" : v == null ? "—" : String(v);
 
 export default function EvidencePanel({
-  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, patient = "", onSelect,
+  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, omitFact = false, onOmitFact, patient = "", onSelect,
   reportSource, role = null, onRole, transcriptOriginal = null, verifying = false,
 }: Props) {
   // Fill-in-the-blanks with demo defaults, so the export works at once; the doctor overwrites any blank.
@@ -107,7 +109,7 @@ export default function EvidencePanel({
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged, report_source: reportSource ?? null, role,
+      body: JSON.stringify({ transcript, report, facts, source: injectError || omitFact ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged, report_source: reportSource ?? null, role,
         transcript_original: transcriptOriginal }),
     });
     if (!r.ok) {
@@ -135,6 +137,13 @@ export default function EvidencePanel({
           <input type="checkbox" checked={injectError} onChange={(e) => onInjectError(e.target.checked)} />
           Внеси грешка (симулирана, само за демо)
         </label>
+        {onOmitFact && (
+          <label className="dm-toggle">
+            <input type="checkbox" checked={omitFact} onChange={(e) => onOmitFact(e.target.checked)} />
+            Испушти факт (симулиран пропуст, само за демо)
+          </label>
+        )}
+        {omitFact && <p className="dm-sim">Симулиран пропуст: еден диктиран факт е тргнат од извештајот за проверка.</p>}
         {injectError && <p className="dm-sim">Симулирана грешка: резултатите се означени како внесена грешка.</p>}
         {!report && <p className="dm-empty" style={{ marginTop: 12 }}>Наодите ќе се проверат кога ќе има извештај.</p>}
         {overall && (
@@ -201,7 +210,7 @@ export default function EvidencePanel({
                 {role && <small className="dm-hint">За извоз: {ROLE_NEEDS[role]}.</small>}
           </fieldset>
           <button className="dm-btn dm-btn-primary dm-btn-block"
-                  disabled={!report || empty || !signer.trim() || pending > 0 || toFix > 0 || verifying || injectError} onClick={exportDocx}>
+                  disabled={!report || empty || !signer.trim() || pending > 0 || toFix > 0 || verifying || injectError || omitFact} onClick={exportDocx}>
             Одобри и извези DOCX
           </button>
           {(() => {
@@ -214,6 +223,7 @@ export default function EvidencePanel({
               pending > 0 && `штиклирајте „Прегледав, потврдувам“ кај секое означено поле (${pending})`,
               verifying && "проверката е во тек",
               injectError && "исклучете „Внеси грешка“ (симулацијата не се извезува)",
+              omitFact && "исклучете „Испушти факт“ (симулацијата не се извезува)",
             ].filter(Boolean);
             return why.length > 0 && <p className="dm-pending">За извоз: {why.join("; ")}.</p>;
           })()}

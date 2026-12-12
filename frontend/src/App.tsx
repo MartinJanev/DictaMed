@@ -16,6 +16,7 @@ export default function App() {
   const [reportSource, setReportSource] = useState<ReportOrigin>();
   const [facts, setFacts] = useState<Fact[]>([]);
   const [injectError, setInjectError] = useState(false);
+  const [omitFact, setOmitFact] = useState(false); // demo: one dictated fact dropped -> MISSING
   const [selected, setSelected] = useState<[number, number] | null>(null); // clicked fact's evidence span
   const [error, setError] = useState("");
   const [role, setRole] = useState<Role | null>(null); // chosen at signing; none: no role checks
@@ -69,14 +70,14 @@ export default function App() {
   useEffect(() => {
     if (!report) return;
     setVerifying(true);
-    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError, role })
+    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError, omit_fact: omitFact, role })
       .then((r) => {
         setFacts(r.facts);
         setSelected(null); // a span from the old facts may point at a different sentence
       })
       .catch((e) => setError(friendly(e)))
       .finally(() => setVerifying(false));
-  }, [transcript, report, injectError, role]);
+  }, [transcript, report, injectError, omitFact, role]);
   const today = new Date().toLocaleDateString("mk-MK", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   return (
@@ -115,6 +116,8 @@ export default function App() {
             facts={facts}
             transcriptSource={transcriptSource}
             injectError={injectError}
+            omitFact={omitFact}
+            onOmitFact={setOmitFact}
             onInjectError={setInjectError}
             onSelect={setSelected}
             reportSource={reportSource}
