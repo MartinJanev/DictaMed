@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Fact, Report, Status, TranscriptSource } from "../api";
 import { maskText } from "../pii";
+import { NEED, needOf, target } from "../need";
 import { ROLE, ROLE_NEEDS, type Role } from "../doctors";
 import "./EvidencePanel.css";
 
@@ -50,6 +51,13 @@ interface Props {
 
 const show = (v: Fact["value"]) =>
   Array.isArray(v) ? "изречно нема" : v === true ? "да" : v === false ? "не" : v == null ? "—" : String(v);
+
+// Scroll the report to a field and put the cursor in it (fields carry data-field, see ReportPanel).
+function goTo(field: string) {
+  const el = document.querySelector<HTMLElement>(`[data-field="${CSS.escape(field)}"]`);
+  el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  el?.querySelector<HTMLElement>("input:not([type=checkbox]):not(:disabled), textarea")?.focus({ preventScroll: true });
+}
 
 export default function EvidencePanel({
   transcript, report, facts, transcriptSource = "live", injectError, onInjectError, omitFact = false, onOmitFact, patient = "", onSelect,
@@ -101,6 +109,11 @@ export default function EvidencePanel({
     .map((st) => [st, facts.filter((f) => f.status === st).length] as const)
     .filter(([, n]) => n > 0);
   const toFix = facts.filter(mustFix).length;
+  // Problems first: what blocks the export (fill in / fix), then doubts, then the green ones.
+  const order = (f: Fact) => { const n = needOf(f); return n === "check" ? 1 : n ? 0 : 2; };
+  const todo = facts.filter((f) => needOf(f) && !acknowledged.includes(f.field)).sort((a, b) => order(a) - order(b));
+  const sorted = [...facts].sort((a, b) => order(a) - order(b));
+  const tally = (n: string) => todo.filter((f) => needOf(f) === n).length;
   const pending = facts.filter((f) => f.status !== "SUPPORTED" && !mustFix(f) && !acknowledged.includes(f.field)).length;
 
   async function exportDocx() {
@@ -146,7 +159,24 @@ export default function EvidencePanel({
         {omitFact && <p className="dm-sim">Симулиран пропуст: еден диктиран факт е тргнат од извештајот за проверка.</p>}
         {injectError && <p className="dm-sim">Симулирана грешка: резултатите се означени како внесена грешка.</p>}
         {!report && <p className="dm-empty" style={{ marginTop: 12 }}>Наодите ќе се проверат кога ќе има извештај.</p>}
-        {overall && (
+        {report && todo.length > 0 && (
+          // The to-do list: one button per open problem; a click jumps to the field in the report.
+          <div role="alert" className={"dm-todo " + (todo.some((f) => needOf(f) !== "check") ? "fix" : "check")}
+               key={todo.length}>
+            <b>⚠ Не е готово за извоз</b>
+            <small>{[tally("fill") && `${tally("fill")} да се пополнат`, tally("fix") && `${tally("fix")} да се поправат`,
+                     tally("check") && `${tally("check")} да се потврдат`].filter(Boolean).join(" · ")}</small>
+            <div className="dm-todo-items">
+              {todo.map((f) => (
+                <button type="button" key={f.field} className={"dm-todo-item " + needOf(f)}
+                        onClick={() => { goTo(target(f.field)); onSelect?.(f.span ?? null); }}>
+                  {label(f.field)}: {NEED[needOf(f)!]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {overall && !todo.length && (
           <div role="status" className={"dm-overall " + overall[0]}>
             <div>
               <b>{overall[1]}</b>
@@ -160,7 +190,7 @@ export default function EvidencePanel({
           </div>
         )}
         <ul className="dm-facts">
-          {facts.map((f) => (
+          {sorted.map((f) => (
             <li key={f.field} className={"dm-fact st-" + f.status} onClick={() => onSelect?.(f.span ?? null)}
                 title={f.evidence ? "Клик за да се означи доказот во транскриптот" : undefined}>
               <div className="dm-fact-top">
@@ -211,7 +241,9 @@ export default function EvidencePanel({
           </fieldset>
           <button className="dm-btn dm-btn-primary dm-btn-block"
                   disabled={!report || empty || !signer.trim() || pending > 0 || toFix > 0 || verifying || injectError || omitFact} onClick={exportDocx}>
-            Одобри и извези DOCX
+            {toFix > 0 ? `Поправете ${toFix} ${toFix === 1 ? "поле" : "полиња"} пред извоз`
+              : pending > 0 ? `Потврдете ${pending} ${pending === 1 ? "поле" : "полиња"} пред извоз`
+              : "Одобри и извези DOCX"}
           </button>
           {(() => {
             // Say why the button is disabled: a silent grey button looks broken.
