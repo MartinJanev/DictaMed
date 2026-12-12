@@ -58,7 +58,12 @@ export default function EvidencePanel({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, acknowledged }),
     });
-    if (!r.ok) return setError(`/export: ${r.status} ${await r.text()}`);
+    if (!r.ok) {
+      const body = await r.text();
+      let detail = body;
+      try { detail = JSON.parse(body).detail ?? body; } catch { /* not JSON */ }
+      return setError(`Извозот е одбиен (${r.status}): ${detail}`);
+    }
     setSha(r.headers.get("X-SHA256") ?? "");
     setReportId(r.headers.get("X-Report-Id") ?? "");
     const a = document.createElement("a");

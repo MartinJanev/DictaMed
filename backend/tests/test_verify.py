@@ -404,3 +404,35 @@ def test_dictated_referral_left_out_is_missing():  # DM_015: Qwen dropped „с�
     t = "Дијагноза засега не е поставена, се упатува на КТ на мозок и кај невролог."
     assert status(verify(t), "recommendations") == "MISSING"
     assert "recommendations" not in verify("Не е потребна хоспитализација.")
+
+
+# --- data protection: no patient identifiers in the report that goes to the hospital record ---
+
+def export_with(report_changes, acknowledged=()):
+    fx = FX["DM_001"]
+    return client.post("/export", json={
+        "transcript": fx["reference_transcript"], "report": {**fx["gold_report"], **report_changes},
+        "source": "live", "facts": [], "doctor": "д-р Тест", "acknowledged": list(acknowledged),
+    })
+
+
+def test_export_blocks_identifiers_in_clinical_fields():
+    r = export_with({"therapy": "азитромицин, ЕМБГ 0101980450012, тел. 070 123 456"}, acknowledged=["therapy"])
+    assert r.status_code == 409  # "Потврдувам" does not override it: the doctor must remove the data
+    assert "Лични податоци" in r.text and "therapy: ЕМБГ" in r.text and "therapy: телефон" in r.text
+
+
+def test_export_blocks_leaked_masking_tag_and_patient_name():
+    r = export_with({"symptoms": ["кашлица", "пациентот Марко Петров е слаб"],
+                     "medications": [{"name": "[PERSON_2]", "dose": 20, "unit": "mg"}]},
+                    acknowledged=["symptoms[1]", "medications[0]"])
+    assert r.status_code == 409
+    assert "symptoms[1]: име на пациент" in r.text and "[PERSON_2]" in r.text
+
+
+def test_clinical_text_is_not_personal_data():
+    from app.routers.verify import personal_data
+    assert personal_data({"therapy": "Пантопразол 40 mg", "spo2": 96, "follow_up_days": 7,
+                          "recommendations": ["контрола на 20.12.2026", "мирување 3 дена"]}) == []
+    for fx in FX.values():  # no gold report of DictaMed-MK is blocked
+        assert personal_data(fx["gold_report"]) == [], fx["id"]

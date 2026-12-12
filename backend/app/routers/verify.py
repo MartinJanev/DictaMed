@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Response
 from rapidfuzz import fuzz, process
 
 from app.mk_numbers import merge_mixed
+from app.reporting.privacy import _NAME, _PATTERNS, _TAG
 from app.schema import ExportRequest, Fact, Status, VerifyRequest, VerifyResponse
 
 router = APIRouter()
@@ -397,10 +398,35 @@ def verify(body: VerifyRequest) -> VerifyResponse:
     return VerifyResponse(facts=facts, source="injected" if injected else "live")
 
 
+# Patient identifiers that must never reach the hospital record through a clinical field.
+# Generic capitalised words and dates are left out on purpose: drug brands and follow-up dates are clinical.
+PII = {"ID": "ЕМБГ / матичен број", "PHONE": "телефон", "EMAIL": "е-пошта", "ADDRESS": "адреса"}
+
+
+def personal_data(report: dict) -> list[str]:
+    """Clinical fields that carry patient identifiers or masking tags -> ["therapy: телефон", ...]. Never edits."""
+    found = []
+    for field, value in flatten(report):
+        texts = value.values() if isinstance(value, dict) else [value]
+        for text in (t for t in texts if isinstance(t, str)):
+            kinds = [label for kind, pattern in _PATTERNS if (label := PII.get(kind)) and pattern.search(text)]
+            if _NAME.search(text):
+                kinds.append("име на пациент")
+            if _TAG.search(text):
+                kinds.append("маскирана ознака (" + _TAG.search(text)[0] + ")")
+            found += [f"{field}: {k}" for k in dict.fromkeys(kinds)]
+    return found
+
+
 @router.post("/export")
 def export(body: ExportRequest):
     if all(v is None for v in body.report.model_dump().values()):
         raise HTTPException(409, "Празен извештај.")
+    # Data protection: a report with patient identifiers in its fields is never entered into the hospital record.
+    # Not acknowledgeable on purpose: the doctor removes them in the report, the server never edits.
+    if leaks := personal_data(body.report.model_dump()):
+        raise HTTPException(409, "Лични податоци во извештајот, не се внесува во болничкиот систем. "
+                                 f"Отстранете ги: {'; '.join(leaks)}")
     # Never trust the client's facts: re-verify, and every flagged fact needs the doctor's "Потврдувам".
     facts, _ = check(body.transcript, body.report.model_dump(), body.source == "injected")
     unconfirmed = [f.field for f in facts if f.status != Status.SUPPORTED and f.field not in body.acknowledged]
