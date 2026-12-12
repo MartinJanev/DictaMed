@@ -156,7 +156,7 @@ def _cell_text(cell, text: str, *, bold=False, size=9.5, color=None) -> None:
 def build(*, report: dict, facts, transcript_hidden: str, doctor: str, patient: str | None,
           source: str, acknowledged: list[str], report_id: str, digest: str, now: datetime,
           hide=lambda text: text, report_source: str | None = None, role: str | None = None,
-          referred: bool = False) -> bytes:
+          referred: bool = False, original_hidden: str | None = None) -> bytes:
     doc = Document()
     style = doc.styles["Normal"]
     style.font.name = FONT
@@ -291,6 +291,10 @@ def build(*, report: dict, facts, transcript_hidden: str, doctor: str, patient: 
     _para(doc, "Личните податоци (име, ЕМБГ, телефон, адреса) се скриени. Идентитетот на пациентот е во "
                "болничкиот систем.", size=9, color=GREY, after=6)
     _para(doc, readable_tags(transcript_hidden), size=10, after=0)
+    if original_hidden:  # the doctor corrected what Whisper misheard; both versions stay on record
+        _para(doc, "Транскриптот е рачно исправен од лекарот. Оригинален транскрипт (ASR):",
+              bold=True, size=9, color=RED, before=8, after=2)
+        _para(doc, readable_tags(original_hidden), size=10, after=0)
 
     buf = io.BytesIO()
     doc.save(buf)

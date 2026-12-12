@@ -25,6 +25,8 @@ interface Props {
   highlight?: Span | null; // evidence of the fact clicked in EvidencePanel; spans index the original transcript
   // `source` is optional so App.tsx can keep `(t: string) => void`; pass it on to label cached results.
   onTranscript: (t: string, source?: TranscriptSource) => void;
+  // The doctor corrects what Whisper misheard: no new draft, only a new check; the DOCX keeps the original.
+  onEdit?: (t: string) => void;
 }
 
 async function postTranscribe(form: FormData): Promise<Transcript> {
@@ -33,7 +35,8 @@ async function postTranscribe(form: FormData): Promise<Transcript> {
   return r.json();
 }
 
-export default function RecorderPanel({ transcript, highlight = null, onTranscript }: Props) {
+export default function RecorderPanel({ transcript, highlight = null, onTranscript, onEdit }: Props) {
+  const [draft, setDraft] = useState<string | null>(null); // null: not editing
   const [samples, setSamples] = useState<Sample[]>([]);
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -153,6 +156,9 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
           <span>Транскрипт</span>
           <span className="dm-transcript-tools">
             {highlight && <small className="dm-chip">Означен доказ</small>}
+            {transcript && onEdit && draft === null && (
+              <button type="button" className="dm-link" onClick={() => setDraft(transcript)}>Уреди транскрипт</button>
+            )}
             {transcript && piiSpans(transcript).length > 0 && (
               <button type="button" className="dm-link" onClick={() => setShowPii((v) => !v)}>
                 {showPii ? "Скриј ЕМБГ" : "Прикажи ЕМБГ"}
@@ -160,6 +166,16 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
             )}
           </span>
         </div>
+        {draft !== null ? (
+          <div className="dm-transcript-edit">
+            <textarea className="dm-transcript" rows={6} value={draft} aria-label="Уреди транскрипт"
+                      onChange={(e) => setDraft(e.target.value)} />
+            <small className="dm-hint">Поправете само погрешно препознаени зборови. Оригиналот останува во DOCX.</small>
+            <button type="button" className="dm-btn dm-btn-primary" disabled={!draft.trim()}
+                    onClick={() => { onEdit?.(draft.trim()); setDraft(null); }}>Зачувај</button>
+            <button type="button" className="dm-btn" onClick={() => setDraft(null)}>Откажи</button>
+          </div>
+        ) : (
         <div className="dm-transcript" aria-live="polite">
           {!transcript ? (
             <span className="dm-hint">Транскриптот ќе се појави тука по снимањето или по избор на пробен диктат.</span>
@@ -167,6 +183,7 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
             renderTranscript(transcript, highlight, showPii ? [] : piiSpans(transcript), marked)
           )}
         </div>
+        )}
         </div>
         </div>
         {error && <p role="alert" className="dm-alert" style={{ marginTop: 12 }}>{error}</p>}

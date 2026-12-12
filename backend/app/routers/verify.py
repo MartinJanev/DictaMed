@@ -468,7 +468,7 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
         flagged = {f.span for f in facts if f.field == "recommendations"}  # left_out() saw the referral: one flag
         facts += [f for f in left_out_recommendations(covered, said) if f.span not in flagged]
     for f in facts:
-        in_context(f)
+        in_context(f, report)
     return facts + missing(report, sents), injected is not None
 
 
@@ -482,9 +482,37 @@ CONTEXT = (
 )
 
 
-def in_context(f: Fact) -> None:
+# Where a dictated diagnosis ends when Whisper drops the full stops: the next field or a comma.
+NEXT_FIELD = r"терапиј|препорак|препорач|контрол|алерг|сатурац|пулс|притис|температур|[,;]"
+
+
+def words(text: str) -> list[str]:
+    return re.findall(r"\w+", normalise(text))
+
+
+def shortened(base: str, value, norm: str, report: dict) -> str | None:
+    """A diagnosis without dictated words, a therapy without a dictated drug: true but not the whole fact."""
+    if not isinstance(value, str):
+        return None
+    have = words(value)
+    if base == "diagnosis" and len(parts := re.split(r"дијагноз\w*", norm, maxsplit=1)) > 1:
+        said = re.split(NEXT_FIELD, parts[1])[0]
+        lost = [w for w in re.findall(r"[а-шѓќѕјљњџ]{4,}", said)
+                if not any(same_word(w, h) or same_word(h, w) for h in have)]
+        return f"дијагнозата е скратена: недостасува „{' '.join(lost)}“" if lost else None
+    if base == "therapy":
+        said = re.split(r"терапиј\w*", norm, maxsplit=1)[-1]
+        have += [w for m in report.get("medications") or [] if isinstance(m, dict) for w in words(str(m.get("name", "")))]
+        lost = [d for d in DRUGS if any(same_word(d, t) for t in re.findall(r"\w+", said))
+                and not any(same_word(d, h) for h in have)]
+        return f"терапијата не ги содржи сите диктирани лекови: {', '.join(lost)}" if lost else None
+    return None
+
+
+def in_context(f: Fact, report: dict) -> None:
     """SUPPORTED -> REVIEW_REQUIRED when the evidence sentence hedges, is about someone else or the past,
-    negates the number („не е 96%“), gives the parameter twice, or never says „алерг“ for an allergy."""
+    negates the number („не е 96%“), gives the parameter twice, never says „алерг“ for an allergy,
+    or holds more of the diagnosis or therapy than the report does."""
     if f.status != Status.SUPPORTED or not f.evidence:
         return
     norm, base = normalise(f.evidence), f.field.split("[")[0].split(".")[0]
@@ -496,6 +524,8 @@ def in_context(f: Fact) -> None:
             reasons.append("повеќе вредности за ист параметар")
     if base == "allergies" and f.value != [] and not re.search(ANCHOR["allergies"], norm):
         reasons.append("реченицата не зборува за алергија")
+    if short := shortened(base, f.value, norm, report):
+        reasons.append(short)
     if reasons:
         f.status, f.reason = Status.REVIEW_REQUIRED, "; ".join(reasons)
 
@@ -555,6 +585,11 @@ def personal_data(report: dict) -> list[str]:
     return found
 
 
+MUST_FIX = (Status.CONTRADICTED, Status.MISSING)
+# ponytail: one third, set from the demo samples and the holdout, not clinically; tune with doctors.
+MAX_DOUBT = 1 / 3
+
+
 @router.post("/export")
 def export(body: ExportRequest):
     if all(v is None for v in body.report.model_dump().values()):
@@ -567,9 +602,17 @@ def export(body: ExportRequest):
     # A simulated error is for the demo screen only: its facts describe a value the report does not hold.
     if body.source == "injected":
         raise HTTPException(409, "Симулираната грешка не се извезува. Исклучете „Внеси грешка“.")
-    # Never trust the client's facts: re-verify, and every flagged fact needs the doctor's "Потврдувам".
+    # Never trust the client's facts: re-verify. A contradiction or an omission is fixed (in the report, or in the
+    # transcript when Whisper misheard), never ticked away; only doubts get the doctor's "Потврдувам".
     report = body.report.model_dump()
     facts, _ = check(body.transcript, report, False)
+    to_fix = [f.field for f in facts if f.status in MUST_FIX]
+    if to_fix:
+        raise HTTPException(409, f"Поправете ги во извештајот или транскриптот, не се потврдуваат: {', '.join(to_fix)}")
+    doubts = sum(f.status != Status.SUPPORTED for f in facts)
+    if doubts > MAX_DOUBT * len(facts):  # role checks below are about completeness, not counted here
+        raise HTTPException(409, f"Нацртот е премногу несигурен ({doubts} од {len(facts)} полиња означени). "
+                                 "Диктирајте повторно или поправете ги полињата.")
     facts += role_facts(report, body.role, facts)
     unconfirmed = [f.field for f in facts if f.status != Status.SUPPORTED and f.field not in body.acknowledged]
     if unconfirmed:
@@ -583,6 +626,8 @@ def export(body: ExportRequest):
 
     content = docx_report.build(
         report=body.report.model_dump(), facts=facts, transcript_hidden=_hide(body.transcript),
+        original_hidden=_hide(body.transcript_original)
+        if body.transcript_original and body.transcript_original.strip() != body.transcript.strip() else None,
         doctor=body.doctor, patient=body.patient, source=body.source, acknowledged=body.acknowledged,
         report_source=body.report_source, role=body.role, referred=referred(report),
         report_id=report_id, digest=digest, now=now, hide=_hide)

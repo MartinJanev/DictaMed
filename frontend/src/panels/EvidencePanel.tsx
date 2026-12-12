@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Fact, Report, Status, TranscriptSource } from "../api";
 import { maskText } from "../pii";
+import { ROLE, ROLE_NEEDS, type Role } from "../doctors";
 import "./EvidencePanel.css";
 
 // Display only: plain Macedonian labels; the status codes stay in the data and the title attribute.
@@ -37,10 +38,11 @@ interface Props {
   injectError: boolean;
   onInjectError: (v: boolean) => void;
   patient?: string; // header of the DOCX
-  doctorProfile?: string; // 2.4: the chosen demo profile; without it the doctor types a name
   onSelect?: (span: [number, number] | null) => void; // 3.3: click a fact -> App marks its evidence in the transcript
   reportSource?: string; // live / cached / rules: who drafted the report; printed in the DOCX
-  role?: string | null; // general / specialist: the server re-checks what the role needs
+  role?: Role | null; // general / specialist: the server re-checks what the role needs
+  onRole?: (role: Role | null) => void;
+  transcriptOriginal?: string | null; // ASR text before the doctor corrected it; both go into the DOCX
   verifying?: boolean; // /verify in flight: the facts on screen belong to the previous report
 }
 
@@ -48,8 +50,8 @@ const show = (v: Fact["value"]) =>
   Array.isArray(v) ? "изречно нема" : v === true ? "да" : v === false ? "не" : v == null ? "—" : String(v);
 
 export default function EvidencePanel({
-  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, patient = "", doctorProfile, onSelect,
-  reportSource, role = null, verifying = false,
+  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, patient = "", onSelect,
+  reportSource, role = null, onRole, transcriptOriginal = null, verifying = false,
 }: Props) {
   // Fill-in-the-blanks with demo defaults, so the export works at once; the doctor overwrites any blank.
   const now = new Date();
@@ -78,7 +80,7 @@ export default function EvidencePanel({
     setSha("");
     setReportId("");
   }, [facts, report]);
-  const signer = doctorProfile ?? doctor;
+  const signer = doctor;
 
   // Whole-report status, derived from the facts: says "matches the dictation", never "medically correct".
   const empty = !!report && Object.values(report).every((v) => v == null); // the server refuses it too (409)
@@ -91,7 +93,10 @@ export default function EvidencePanel({
   const counts = (Object.keys(STATUS) as Status[])
     .map((st) => [st, facts.filter((f) => f.status === st).length] as const)
     .filter(([, n]) => n > 0);
-  const pending = facts.filter((f) => f.status !== "SUPPORTED" && !acknowledged.includes(f.field)).length;
+  // A contradiction or an omission is fixed in the report (or the transcript), never ticked; only doubts are confirmed.
+  const mustFix = (f: Fact) => f.status === "CONTRADICTED" || f.status === "MISSING";
+  const toFix = facts.filter(mustFix).length;
+  const pending = facts.filter((f) => f.status !== "SUPPORTED" && !mustFix(f) && !acknowledged.includes(f.field)).length;
 
   async function exportDocx() {
     setError("");
@@ -99,7 +104,8 @@ export default function EvidencePanel({
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged, report_source: reportSource ?? null, role }),
+      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged, report_source: reportSource ?? null, role,
+        transcript_original: transcriptOriginal }),
     });
     if (!r.ok) {
       const body = await r.text();
@@ -154,7 +160,10 @@ export default function EvidencePanel({
               {f.reason && f.status !== "SUPPORTED" && (
                 <div className={"dm-fact-reason dm-reason-" + f.status}>{f.reason}</div>
               )}
-              {f.status !== "SUPPORTED" && (
+              {mustFix(f) && (
+                <div className="dm-fact-ack">Поправете ја вредноста во извештајот, или транскриптот ако Whisper погрешил.</div>
+              )}
+              {f.status !== "SUPPORTED" && !mustFix(f) && (
                 <label className="dm-fact-ack" onClick={(e) => e.stopPropagation()}>
                   <input
                     type="checkbox"
@@ -170,10 +179,7 @@ export default function EvidencePanel({
           ))}
         </ul>
         <div className="dm-sign">
-          {doctorProfile
-            ? <div className="dm-signer"><b>Одобрува</b>{"\n"}{doctorProfile}</div>
-            : (
-              <fieldset className="dm-signer-fields">
+          <fieldset className="dm-signer-fields">
                 <legend>Лекар и термин (се пишува во DOCX)</legend>
                 <label>Лекар<input value={signerFields.name} onChange={setField("name")} placeholder="д-р Име Презиме" /></label>
                 <label>Установа, одделение
@@ -181,17 +187,16 @@ export default function EvidencePanel({
                 </label>
                 <label>Датум на термин<input type="date" value={signerFields.date} onChange={setField("date")} /></label>
                 <label>Час<input type="time" value={signerFields.time} onChange={setField("time")} /></label>
-              </fieldset>
-            )}
-          {pending > 0 && (
-            // One click instead of N; still the doctor's explicit act, never automatic. Each field stays listed above.
-            <button type="button" className="dm-btn dm-btn-block"
-                    onClick={() => setAcknowledged(facts.filter((f) => f.status !== "SUPPORTED").map((f) => f.field))}>
-              Ги прочитав и потврдувам сите означени полиња ({pending})
-            </button>
-          )}
+                <label>Улога
+                  <select value={role ?? ""} onChange={(e) => onRole?.((e.target.value || null) as Role | null)}>
+                    <option value="">—</option>
+                    {(Object.keys(ROLE) as Role[]).map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}
+                  </select>
+                </label>
+                {role && <small className="dm-hint">За извоз: {ROLE_NEEDS[role]}.</small>}
+          </fieldset>
           <button className="dm-btn dm-btn-primary dm-btn-block"
-                  disabled={!report || empty || !signer.trim() || pending > 0 || verifying || injectError} onClick={exportDocx}>
+                  disabled={!report || empty || !signer.trim() || pending > 0 || toFix > 0 || verifying || injectError} onClick={exportDocx}>
             Одобри и извези DOCX
           </button>
           {(() => {
@@ -200,7 +205,8 @@ export default function EvidencePanel({
               !report && "нема извештај: изберете пробен диктат или снимете",
               report && empty && "извештајот е празен",
               report && !signer.trim() && "внесете име на лекар",
-              pending > 0 && `штиклирајте „Прегледав, потврдувам“ кај означените полиња (${pending})`,
+              toFix > 0 && `поправете ги противречните и испуштените полиња (${toFix})`,
+              pending > 0 && `штиклирајте „Прегледав, потврдувам“ кај секое означено поле (${pending})`,
               verifying && "проверката е во тек",
               injectError && "исклучете „Внеси грешка“ (симулацијата не се извезува)",
             ].filter(Boolean);

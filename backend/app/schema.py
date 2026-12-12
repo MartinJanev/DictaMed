@@ -89,3 +89,5 @@ class ExportRequest(ReportResponse):  # facts are re-verified on the server; the
     patient: str | None = Field(None, max_length=120)  # from the dictation or typed by the doctor; DOCX header only
     report_source: Literal["live", "cached", "rules"] | None = None  # who drafted the report; printed in the DOCX
     role: Role | None = None
+    # What Whisper (or the cache) wrote, when the doctor corrected a misheard word; the DOCX shows both.
+    transcript_original: str | None = None

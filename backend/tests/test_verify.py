@@ -212,8 +212,31 @@ def test_export_unconfirmed_contradicted_409():
     assert "spo2" in r.text
 
 
-def test_export_after_confirmation_ok():
-    assert export(spo2=98, acknowledged=["spo2"]).status_code == 200
+def test_contradiction_is_fixed_not_confirmed():
+    r = export(spo2=98, acknowledged=["spo2"])  # a tick no longer covers a contradiction
+    assert r.status_code == 409 and "Поправете" in r.json()["detail"]
+    assert export(spo2=96).status_code == 200  # the doctor fixed the value
+
+
+def test_whisper_mishearing_fixed_in_transcript_is_on_record():
+    import io
+    from docx import Document
+    fx = FX["DM_001"]
+    heard = fx["reference_transcript"].replace("96", "98")  # Whisper misheard; the report holds the right 96
+    body = {"report": fx["gold_report"], "facts": [], "doctor": "д-р Тест", "acknowledged": []}
+    assert client.post("/export", json={**body, "transcript": heard}).status_code == 409
+    r = client.post("/export", json={**body, "transcript": fx["reference_transcript"], "transcript_original": heard})
+    assert r.status_code == 200
+    text = "\n".join(p.text for p in Document(io.BytesIO(r.content)).paragraphs)
+    assert "рачно исправен" in text and "Сатурација 98" in text
+
+
+def test_too_uncertain_draft_is_refused_even_when_confirmed():
+    t = "Пациентот можеби има температура. Пулс 80. Можеби кашлица."
+    report = {"fever": True, "pulse_bpm": 80, "symptoms": ["кашлица"]}  # 2 of 3 facts are doubts
+    r = client.post("/export", json={"transcript": t, "report": report, "facts": [], "doctor": "д-р Тест",
+                                     "acknowledged": ["fever", "symptoms[0]"]})
+    assert r.status_code == 409 and "премногу несигурен" in r.json()["detail"]
 
 
 def test_export_refuses_simulated_error():

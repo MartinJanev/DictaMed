@@ -5,10 +5,9 @@ import RecorderPanel from "./panels/RecorderPanel";
 import ReportPanel from "./panels/ReportPanel";
 import { loadReport, type ReportOrigin } from "./panels/ReportSource";
 import EvidencePanel from "./panels/EvidencePanel";
-import DoctorProfile from "./panels/DoctorProfile";
 import DocumentPanel from "./panels/DocumentPanel";
 import { patientName } from "./pii";
-import { approvalLine, doctors, type Assignment } from "./doctors";
+import type { Role } from "./doctors";
 
 export default function App() {
   const [transcript, setTranscript] = useState("");
@@ -19,14 +18,15 @@ export default function App() {
   const [injectError, setInjectError] = useState(false);
   const [selected, setSelected] = useState<[number, number] | null>(null); // clicked fact's evidence span
   const [error, setError] = useState("");
-  // 2.4: demo profile, not authentication. Nothing preselected (multimodal): without it the doctor types name and appointment at export.
-  const [profile, setProfile] = useState<Assignment | null>(null);
+  const [role, setRole] = useState<Role | null>(null); // chosen at signing; none: no role checks
+  const [asrTranscript, setAsrTranscript] = useState(""); // what Whisper (or the cache) wrote, before any correction
 
   const [patient, setPatient] = useState(""); // shown at the top of the report; prefilled from the dictation
 
   async function onTranscript(t: string, source: TranscriptSource = "live") {
     setPatient(patientName(t) ?? "");
     setTranscript(t);
+    setAsrTranscript(t);
     setTranscriptSource(source);
     setSelected(null);
     setReport(null);
@@ -41,8 +41,6 @@ export default function App() {
     }
   }
 
-  const doctor = profile ? doctors.find((d) => d.id === profile.doctorId) : undefined;
-  const role = doctor?.role ?? null;
   const [verifying, setVerifying] = useState(false); // export waits: old facts must not approve a new report
 
   // Re-verify whenever the report is (re)generated, edited, the inject toggle flips or the role changes.
@@ -74,7 +72,6 @@ export default function App() {
           <span aria-current="page">Нов преглед</span>
         </nav>
         <div className="dm-topbar-right">
-          <span>{doctor && profile ? `${doctor.name} · ${profile.department}` : "Не е избран демо лекар"}</span>
           <span className="dm-demo-chip">Демо, синтетички податоци</span>
         </div>
       </header>
@@ -84,8 +81,8 @@ export default function App() {
           <p>{today} · Диктирајте по прегледот, проверете ги наодите и одобрете.</p>
         </div>
         {error && <p role="alert" className="dm-alert">{error}</p>}
-        <DoctorProfile value={profile} onChange={setProfile} />
-        <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
+        <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript}
+                       onEdit={(t) => { setTranscript(t); setSelected(null); }} />
         <DocumentPanel report={report} patient={patient} />
         <div className="dm-workspace">
           <ReportPanel patient={patient} onPatient={setPatient} report={report} source={reportSource} transcript={transcript} onChange={setReport} />
@@ -98,9 +95,10 @@ export default function App() {
             injectError={injectError}
             onInjectError={setInjectError}
             onSelect={setSelected}
-            doctorProfile={profile ? approvalLine(profile) : undefined}
             reportSource={reportSource}
             role={role}
+            onRole={setRole}
+            transcriptOriginal={asrTranscript !== transcript ? asrTranscript : null}
             verifying={verifying}
           />
         </div>
