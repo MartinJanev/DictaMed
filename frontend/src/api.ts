@@ -2,19 +2,37 @@
 
 export type Status = "SUPPORTED" | "CONTRADICTED" | "UNSUPPORTED" | "MISSING" | "REVIEW_REQUIRED";
 
+// null = not mentioned; false / [] = explicitly none.
+export interface Medication {
+  name: string;
+  dose: number | null;
+  unit: string | null;
+  frequency: string | null;
+}
+
 export interface Report {
-  symptoms: string[];
+  symptoms: string[] | null;
   duration_days: number | null;
   fever: boolean | null;
+  temperature_c: number | null;
   spo2: number | null;
-  allergies: string[];
+  pulse_bpm: number | null;
+  bp_systolic: number | null;
+  bp_diastolic: number | null;
+  allergies: string[] | null;
+  medications: Medication[] | null;
+  recommendations: string[] | null;
+  follow_up_days: number | null;
   diagnosis: string | null;
   therapy: string | null;
 }
 
+export type Source = "live" | "cached" | "injected";
+
 export interface Fact {
   field: string;
-  value: string | number | boolean | null;
+  value: string | number | boolean | string[] | null;
+  unit: string | null;
   status: Status;
   evidence: string | null;
   span: [number, number] | null;

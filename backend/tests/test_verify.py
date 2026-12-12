@@ -1,4 +1,6 @@
 # OWNER: Member 3
+import re
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -6,16 +8,203 @@ from app.routers.verify import flatten
 from app.samples import load_fixtures
 
 client = TestClient(app)
+FX = {fx["id"]: fx for fx in load_fixtures()}
+VITALS = ("Пулс 80 удари во минута. Крвен притисок сто и дваесет на осумдесет. Температура 38,5 степени. "
+          "Има 72 години. Контрола за седум дена.")
+AMOX = "Амоксицилин 500 милиграми два пати дневно."
 
 
-def test_flatten():
+def post_verify(transcript, inject=False, **report):
+    r = client.post("/verify", json={"transcript": transcript, "report": report, "inject_error": inject})
+    assert r.status_code == 200
+    return r.json()
+
+
+def verify(transcript, inject=False, **report):
+    return {f["field"]: f for f in post_verify(transcript, inject, **report)["facts"]}
+
+
+def fixture(fx_id, inject=False, **changes):
+    fx = FX[fx_id]
+    return verify(fx["reference_transcript"], inject, **{**fx["gold_report"], **changes})
+
+
+def status(facts, field):
+    return facts[field]["status"]
+
+
+def statuses(facts):
+    return {f["status"] for f in facts.values()}
+
+
+def test_flatten_keeps_explicit_empty_skips_none():
     assert flatten({"spo2": 96, "fever": None, "allergies": ["a", "b"], "symptoms": []}) == [
-        ("spo2", 96), ("allergies[0]", "a"), ("allergies[1]", "b"),
+        ("spo2", 96), ("allergies[0]", "a"), ("allergies[1]", "b"), ("symptoms", []),
     ]
 
 
 def test_verify_returns_fact_per_field():
-    fx = load_fixtures()[0]
-    r = client.post("/verify", json={"transcript": fx["reference_transcript"], "report": fx["gold_report"]})
-    assert r.status_code == 200
-    assert {f["field"] for f in r.json()["facts"]} == {"symptoms[0]", "duration_days", "fever", "spo2", "allergies[0]"}
+    assert set(fixture("DM_001")) == {"symptoms[0]", "duration_days", "fever", "spo2", "allergies[0]"}
+
+
+# --- done when: gold reports get only SUPPORTED (no false alarms) ---
+
+def test_gold_reports_only_supported_with_evidence():
+    for fx_id, fx in FX.items():
+        for f in fixture(fx_id).values():
+            assert f["status"] == "SUPPORTED", (fx_id, f)
+            s, e = f["span"]
+            assert fx["reference_transcript"][s:e] == f["evidence"]
+
+
+# --- done when: every mutation gets its expected status (Error Injection table) ---
+
+def test_mutation_changed_number():
+    assert status(fixture("DM_001", spo2=98), "spo2") == "CONTRADICTED"
+
+
+def test_mutation_changed_unit():
+    med = {**FX["DM_003"]["gold_report"]["medications"][0], "unit": "g"}
+    facts = fixture("DM_003", medications=[med], therapy="парацетамол 500 g")
+    assert status(facts, "medications[0].dose") == "CONTRADICTED"
+    assert status(facts, "therapy") == "CONTRADICTED"
+
+
+def test_mutation_flipped_negation():
+    assert status(fixture("DM_001", fever=True), "fever") == "CONTRADICTED"
+
+
+def test_mutation_swapped_allergen():
+    assert status(fixture("DM_001", allergies=["амоксицилин"]), "allergies[0]") == "CONTRADICTED"
+
+
+def test_mutation_invented_diagnosis():
+    assert status(fixture("DM_001", diagnosis="пневмонија"), "diagnosis") == "UNSUPPORTED"
+
+
+def test_mutation_dropped_fact():
+    assert status(fixture("DM_001", allergies=None), "allergies") == "MISSING"
+
+
+# --- 1. numerical: keyword, number, unit; a bare number is not evidence ---
+
+def test_vitals_supported():
+    facts = verify(VITALS, pulse_bpm=80, bp_systolic=120, bp_diastolic=80, temperature_c=38.5, fever=True, follow_up_days=7)
+    assert statuses(facts) == {"SUPPORTED"}
+    assert facts["bp_systolic"]["unit"] == "mmHg"
+
+
+def test_vitals_contradicted():
+    facts = verify(VITALS, pulse_bpm=90, bp_systolic=130, bp_diastolic=90, temperature_c=37, fever=False, follow_up_days=10)
+    assert statuses(facts) == {"CONTRADICTED"}
+
+
+def test_number_without_parameter_is_not_evidence():
+    assert status(verify("Има 72 години.", pulse_bpm=72), "pulse_bpm") == "UNSUPPORTED"
+
+
+def test_keyword_without_unit_needs_review():
+    assert status(verify("Пулс 80.", pulse_bpm=80), "pulse_bpm") == "REVIEW_REQUIRED"
+
+
+def test_follow_up_is_not_duration():
+    assert "duration_days" not in verify("Контрола за седум дена.")
+
+
+def test_wrong_duration_and_dose_contradicted():
+    assert status(fixture("DM_001", duration_days=7), "duration_days") == "CONTRADICTED"
+    assert status(fixture("DM_002", therapy="бисопролол 50 mg"), "therapy") == "CONTRADICTED"
+
+
+# --- medications: name (+ drug dictionary), dose with unit, frequency ---
+
+def test_medication_supported():
+    facts = verify(AMOX, medications=[{"name": "амоксицилин", "dose": 500, "unit": "mg", "frequency": "2 пати дневно"}])
+    assert statuses(facts) == {"SUPPORTED"}
+
+
+def test_medication_swapped_or_wrong_dose():
+    assert status(verify(AMOX, medications=[{"name": "бисопролол"}]), "medications[0].name") == "CONTRADICTED"
+    assert status(verify(AMOX, medications=[{"name": "амоксицилин", "dose": 250, "unit": "mg"}]),
+                  "medications[0].dose") == "CONTRADICTED"
+
+
+def test_medication_frequency_mismatch_needs_review():
+    facts = verify(AMOX, medications=[{"name": "амоксицилин", "frequency": "3 пати дневно"}])
+    assert status(facts, "medications[0].frequency") == "REVIEW_REQUIRED"
+
+
+def test_medication_without_dose_missing():
+    # DM_006 case: no dose in the report and none in the transcript either, so comparing can't catch it.
+    facts = verify("Терапија амоксицилин.", therapy="амоксицилин", medications=[{"name": "амоксицилин"}])
+    assert status(facts, "medications[0].name") == "SUPPORTED"
+    f = facts["medications[0].dose"]
+    assert (f["value"], f["status"], f["evidence"]) == (None, "MISSING", "Терапија амоксицилин")
+
+
+def test_dictated_drug_not_reported_missing():
+    assert status(verify(AMOX), "medications") == "MISSING"
+
+
+# --- 2. RapidFuzz picks the sentence, a rule gives the status ---
+
+def test_allergy_against_no_allergies_contradicted():
+    assert status(fixture("DM_003", allergies=["пеницилин"]), "allergies[0]") == "CONTRADICTED"
+
+
+def test_explicit_none_against_dictated_allergy_contradicted():
+    assert status(fixture("DM_001", allergies=[]), "allergies") == "CONTRADICTED"
+
+
+def test_negated_symptom_contradicted():
+    assert status(verify("Нема кашлица.", symptoms=["кашлица"]), "symptoms[0]") == "CONTRADICTED"
+
+
+def test_field_without_rule_needs_review():
+    assert status(fixture("DM_001", recommendations=["одмор"]), "recommendations[0]") == "REVIEW_REQUIRED"
+
+
+# --- 4. "Внеси грешка" returns source: injected ---
+
+def test_inject_error_flips_spo2():
+    body = post_verify(FX["DM_001"]["reference_transcript"], True, **FX["DM_001"]["gold_report"])
+    f = {f["field"]: f for f in body["facts"]}["spo2"]
+    assert body["source"] == "injected"
+    assert (f["value"], f["status"]) == (98, "CONTRADICTED")
+    assert "симулирана" in f["reason"]
+
+
+def test_inject_error_flips_negation_when_no_spo2():
+    assert status(fixture("DM_003", inject=True), "fever") == "CONTRADICTED"
+
+
+def test_live_source_by_default():
+    assert post_verify(FX["DM_001"]["reference_transcript"], **FX["DM_001"]["gold_report"])["source"] == "live"
+
+
+# --- 3. /export re-verifies; done when: unconfirmed CONTRADICTED -> 409 ---
+
+def export(source="live", acknowledged=()):
+    fx = FX["DM_001"]
+    return client.post("/export", json={
+        "transcript": fx["reference_transcript"], "report": fx["gold_report"], "source": source,
+        "facts": [], "doctor": "д-р Тест", "acknowledged": list(acknowledged),
+    })
+
+
+def test_export_docx_with_stable_hash():
+    r1, r2 = export(), export()
+    assert r1.status_code == 200
+    assert r1.content[:2] == b"PK"  # docx is a zip
+    assert re.fullmatch(r"[0-9a-f]{64}", r1.headers["x-sha256"])
+    assert r1.headers["x-sha256"] == r2.headers["x-sha256"]
+
+
+def test_export_unconfirmed_contradicted_409():
+    r = export(source="injected")
+    assert r.status_code == 409
+    assert "spo2" in r.text
+
+
+def test_export_after_confirmation_ok():
+    assert export(source="injected", acknowledged=["spo2"]).status_code == 200

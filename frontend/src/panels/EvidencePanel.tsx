@@ -1,4 +1,6 @@
 // OWNER: Member 3 (Martanac)
+// App.tsx re-runs /verify after every report edit; confirmations reset with each new set of facts.
+import { useEffect, useState } from "react";
 import type { Fact, Report, Status } from "../api";
 
 const COLOR: Record<Status, string> = {
@@ -17,24 +19,76 @@ interface Props {
   onInjectError: (v: boolean) => void;
 }
 
-export default function EvidencePanel({ facts, injectError, onInjectError }: Props) {
-  // TODO(Member 3): "Одобри и извези DOCX" -> POST /export, show sha256 in the footer.
+const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитно нема)" : String(v));
+
+export default function EvidencePanel({ transcript, report, facts, injectError, onInjectError }: Props) {
+  const [doctor, setDoctor] = useState("");
+  const [acknowledged, setAcknowledged] = useState<string[]>([]);
+  const [sha, setSha] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setAcknowledged([]);
+    setSha("");
+  }, [facts]);
+
+  const pending = facts.filter((f) => f.status !== "SUPPORTED" && !acknowledged.includes(f.field)).length;
+
+  async function exportDocx() {
+    setError("");
+    // Not api.post(): that parses JSON, this is a binary DOCX. The server re-verifies and answers 409 if unconfirmed.
+    const r = await fetch("/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : "live", doctor, acknowledged }),
+    });
+    if (!r.ok) return setError(`/export: ${r.status} ${await r.text()}`);
+    setSha(r.headers.get("X-SHA256") ?? "");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await r.blob());
+    a.download = "izvestaj.docx";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
   return (
     <section>
       <h2>Докази</h2>
       <label>
         <input type="checkbox" checked={injectError} onChange={(e) => onInjectError(e.target.checked)} />
-        Внеси грешка (симулирана)
+        Внеси грешка (симулирана, само за демо)
       </label>
+      {injectError && (
+        <p><mark>СИМУЛИРАНА ГРЕШКА: резултатите се означени source: injected</mark></p>
+      )}
       <ul>
         {facts.map((f) => (
           <li key={f.field} style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8 }}>
-            <b>{f.field}</b>: {String(f.value)} — {f.status}
+            <b>{f.field}</b>: {show(f.value)}{f.unit && ` ${f.unit}`} — {f.status}
             {f.evidence && <div><small>„{f.evidence}“</small></div>}
+            {f.reason && f.status !== "SUPPORTED" && <div><small style={{ color: COLOR[f.status] }}>{f.reason}</small></div>}
+            {f.status !== "SUPPORTED" && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={acknowledged.includes(f.field)}
+                  onChange={(e) =>
+                    setAcknowledged((a) => (e.target.checked ? [...a, f.field] : a.filter((x) => x !== f.field)))
+                  }
+                />
+                Потврдувам
+              </label>
+            )}
           </li>
         ))}
       </ul>
-      <button disabled>Одобри и извези DOCX</button>
+      <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />
+      <button disabled={!report || !doctor.trim() || pending > 0} onClick={exportDocx}>
+        Одобри и извези DOCX
+      </button>
+      {pending > 0 && <p><small>Потврди ги означените полиња ({pending}) пред извоз.</small></p>}
+      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
+      {sha && <footer><small>SHA-256: <code>{sha}</code></small></footer>}
     </section>
   );
 }
