@@ -1,0 +1,44 @@
+{
+  "id": "DM_010",
+  "language": "mk",
+  "specialty": "endocrinology",
+  "synthetic": true,
+  "audio": "DM_010.wav",
+  "reference_transcript": "Пациентка Снежана Ристова, 55 години. Зголемена жед и често мокрење, слабеење 4 килограми за 1 месец. Гликемија наутро 11,4 милимоли на литар, HbA1c 8,2 проценти. Дијагноза дијабетес мелитус тип 2. Терапија метформин 500 милиграми 2 пати дневно. Контрола за 1 месец.",
+  "gold_report": {
+    "symptoms": [
+      "зголемена жед",
+      "често мокрење",
+      "слабеење 4 kg"
+    ],
+    "duration_days": 30,
+    "fever": null,
+    "temperature_c": null,
+    "spo2": null,
+    "allergies": null,
+    "recommendations": null,
+    "follow_up_days": 30,
+    "diagnosis": "дијабетес мелитус тип 2",
+    "therapy": "метформин 500 mg",
+    "pulse_bpm": null,
+    "bp_systolic": null,
+    "bp_diastolic": null,
+    "medications": [
+      {
+        "name": "метформин",
+        "dose": 500.0,
+        "unit": "mg"
+      }
+    ]
+  },
+  "critical_facts": [
+    "зголемена жед",
+    "полиурија",
+    "слабеење 4 kg",
+    "гликемија 11,4 mmol/L",
+    "HbA1c 8,2%",
+    "дијабетес тип 2",
+    "метформин 500 mg 2x1",
+    "контрола 1 месец"
+  ]
+}

@@ -95,7 +95,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- recorder ---------- */
 .dm-rec-actions { display: flex; flex-direction: column; gap: 10px; }
-.dm-samples { display: flex; flex-wrap: wrap; gap: 6px; }
+.dm-samples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.dm-samples .dm-btn { justify-content: center; }
+.dm-samples .dm-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .dm-samples-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--dm-muted); margin: 4px 0 0; }
 .dm-recording { display: flex; align-items: center; gap: 8px; color: var(--dm-red); font-weight: 600; font-size: 14px; }
 .dm-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dm-red); animation: dm-pulse 1.2s ease-in-out infinite; }
@@ -158,4 +160,3 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dm-rec-grid .dm-transcript-label { margin-top: 0; }
 .dm-rec-grid .dm-transcript { min-height: 120px; }
 @media (max-width: 1000px) { .dm-rec-grid { grid-template-columns: 1fr; } }
-@media (min-width: 1001px) { .dm-workspace > .dm-panel:last-child { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; } }
