@@ -29,10 +29,22 @@ const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитн
 export default function EvidencePanel({
   transcript, report, facts, transcriptSource = "live", injectError, onInjectError, doctorProfile, onSelect,
 }: Props) {
-  // Demo value so the export works at once; the doctor overwrites it.
-  const [doctor, setDoctor] = useState(
-    `д-р Демо Лекар\nДемо клиника, општа медицина\nТермин: ${new Date().toLocaleDateString("mk-MK")} ${new Date().toLocaleTimeString("mk-MK", { hour: "2-digit", minute: "2-digit" })}`,
-  );
+  // Fill-in-the-blanks with demo defaults, so the export works at once; the doctor overwrites any blank.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const [signerFields, setSignerFields] = useState({
+    name: "д-р Демо Лекар",
+    site: "Демо клиника, општа медицина",
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+  });
+  const setField = (k: keyof typeof signerFields) => (e: { target: { value: string } }) =>
+    setSignerFields((f) => ({ ...f, [k]: e.target.value }));
+  const [y, mo, d] = signerFields.date.split("-");
+  const doctor = signerFields.name.trim()
+    ? [signerFields.name.trim(), signerFields.site.trim(),
+       signerFields.date ? `Термин: ${d}.${mo}.${y} ${signerFields.time}`.trim() : ""].filter(Boolean).join("\n")
+    : "";
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const [sha, setSha] = useState("");
   const [reportId, setReportId] = useState("");
@@ -125,16 +137,21 @@ export default function EvidencePanel({
       {doctorProfile
         ? <p className="dm-signer">{doctorProfile}</p>
         : (
-          <label style={{ display: "block" }}>
-            <small>Лекар и термин (се пишува во DOCX)</small>
-            <textarea
-              rows={3}
-              style={{ display: "block", width: "100%", boxSizing: "border-box" }}
-              placeholder={"д-р Име Презиме\nУстанова, одделение\nТермин: датум и час"}
-              value={doctor}
-              onChange={(e) => setDoctor(e.target.value)}
-            />
-          </label>
+          <fieldset style={{ border: "1px solid #ccd", borderRadius: 6, padding: "6px 8px" }}>
+            <legend><small>Лекар и термин (се пишува во DOCX)</small></legend>
+            <label style={{ display: "block" }}><small>Лекар</small>
+              <input style={{ display: "block", width: "100%", boxSizing: "border-box" }} value={signerFields.name} onChange={setField("name")} placeholder="д-р Име Презиме" />
+            </label>
+            <label style={{ display: "block" }}><small>Установа, одделение</small>
+              <input style={{ display: "block", width: "100%", boxSizing: "border-box" }} value={signerFields.site} onChange={setField("site")} placeholder="Установа, одделение" />
+            </label>
+            <label style={{ display: "inline-block", marginRight: 8 }}><small>Датум на термин</small>
+              <input type="date" style={{ display: "block" }} value={signerFields.date} onChange={setField("date")} />
+            </label>
+            <label style={{ display: "inline-block" }}><small>Час</small>
+              <input type="time" style={{ display: "block" }} value={signerFields.time} onChange={setField("time")} />
+            </label>
+          </fieldset>
         )}
       <button className="dm-approve" disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
@@ -144,7 +161,7 @@ export default function EvidencePanel({
         const why = [
           !report && "нема извештај: кликнете „Пример: …“ или снимете диктат",
           report && empty && "извештајот е празен",
-          report && !signer.trim() && "внесете „Лекар и термин“",
+          report && !signer.trim() && "внесете име на лекар",
           pending > 0 && `штиклирајте „Потврдувам“ кај означените полиња (${pending})`,
         ].filter(Boolean);
         return why.length > 0 && (
