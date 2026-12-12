@@ -19,7 +19,7 @@ const FIELD: Record<string, string> = {
   symptoms: "Симптоми", duration_days: "Траење (дена)", fever: "Треска", temperature_c: "Температура",
   spo2: "Сатурација", pulse_bpm: "Пулс", bp_systolic: "Систолен притисок", bp_diastolic: "Дијастолен притисок",
   allergies: "Алергии", medications: "Лекови", recommendations: "Препораки", follow_up_days: "Контрола по (дена)",
-  diagnosis: "Дијагноза", therapy: "Терапија", measurements: "Мерења",
+  diagnosis: "Дијагноза", therapy: "Терапија", measurements: "Мерења", document: "Претходен документ",
 };
 const PART: Record<string, string> = { name: "име", dose: "доза", unit: "единица", frequency: "честота" };
 
@@ -46,6 +46,7 @@ interface Props {
   role?: Role | null; // general / specialist: the server re-checks what the role needs
   onRole?: (role: Role | null) => void;
   transcriptOriginal?: string | null; // ASR text before the doctor corrected it; both go into the DOCX
+  previousDocument?: object | null; // signed sections of the previous document; the server re-checks them
   verifying?: boolean; // /verify in flight: the facts on screen belong to the previous report
 }
 
@@ -61,7 +62,7 @@ function goTo(field: string) {
 
 export default function EvidencePanel({
   transcript, report, facts, transcriptSource = "live", injectError, onInjectError, omitFact = false, onOmitFact, patient = "", onSelect,
-  reportSource, role = null, onRole, transcriptOriginal = null, verifying = false,
+  reportSource, role = null, onRole, transcriptOriginal = null, previousDocument = null, verifying = false,
 }: Props) {
   // Fill-in-the-blanks with demo defaults, so the export works at once; the doctor overwrites any blank.
   const now = new Date();
@@ -123,7 +124,7 @@ export default function EvidencePanel({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ transcript, report, facts, source: injectError || omitFact ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged, report_source: reportSource ?? null, role,
-        transcript_original: transcriptOriginal }),
+        transcript_original: transcriptOriginal, document: previousDocument }),
     });
     if (!r.ok) {
       const body = await r.text();

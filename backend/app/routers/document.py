@@ -11,17 +11,22 @@ Rules of the slice:
   text leaves the server. The image goes only to the OCR models on VEZILKA infrastructure.
 """
 import base64
+import hashlib
+import hmac
+import json
 import os
 import re
+import secrets
 
 import httpx
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.ratelimit import RateLimit
 from app.reporting.privacy import MaskedText
 from app.routers.verify import DRUGS, same_word
+from app.schema import Fact, Status
 
 router = APIRouter()
 
@@ -67,6 +72,22 @@ class DocumentResult(BaseModel):
     engine: str
     sections: list[Section]
     patient_match: bool | None = None  # the dictated/typed patient named in the document; None: cannot tell
+    sig: str = ""  # the server read this document: /verify and /export trust only signed sections
+
+
+# Per process, memory only: nothing is stored, a restart just asks for a new upload.
+_KEY = secrets.token_bytes(32)
+
+
+def sign(secs: list[Section], patient_match: bool | None) -> str:
+    payload = json.dumps([[s.model_dump() for s in secs], patient_match], ensure_ascii=False, sort_keys=True)
+    return hmac.new(_KEY, payload.encode(), hashlib.sha256).hexdigest()
+
+
+class DocumentContext(BaseModel):
+    sections: list[Section]
+    patient_match: bool | None = None
+    sig: str
 
 
 class CheckRequest(BaseModel):
@@ -191,8 +212,8 @@ async def document(request: Request, file: UploadFile = File(...),
             continue
         if text:
             masked = mask(text)
-            return DocumentResult(text=masked, engine=name, sections=sections(masked),
-                                  patient_match=patient_match(text, patient[:120]))
+            secs, match = sections(masked), patient_match(text, patient[:120])
+            return DocumentResult(text=masked, engine=name, sections=secs, patient_match=match, sig=sign(secs, match))
     raise HTTPException(502, "OCR не успеа. Обидете се повторно или со појасна слика.")
 
 
@@ -257,3 +278,42 @@ def warnings(secs: list[Section], report: dict) -> list[Warning]:
 @router.post("/document/check")
 def check(body: CheckRequest) -> list[Warning]:
     return warnings(body.sections, body.report)
+
+
+# ---------- the previous document as a second witness in the check (never writes into the report) ----------
+
+FROM_DOC = "не е диктирано; во претходниот документ"
+
+
+def trusted(doc: dict | None) -> DocumentContext | None:
+    """Sections this server read and signed; anything else (forged, edited, from a restart) is ignored."""
+    if not doc:
+        return None
+    try:
+        d = DocumentContext.model_validate(doc)
+    except ValidationError:
+        return None
+    return d if hmac.compare_digest(d.sig, sign(d.sections, d.patient_match)) else None
+
+
+def document_facts(report: dict, doc: dict | None, facts: list[Fact]) -> list[Fact]:
+    """An undictated fact the document names -> REVIEW_REQUIRED with the document line (old evidence, never green).
+    Red conflicts (allergy vs drug, another patient) -> new REVIEW_REQUIRED facts that block until ticked."""
+    d = trusted(doc)
+    if not d:
+        return []
+    for f in facts:
+        if f.status != Status.UNSUPPORTED or not isinstance(f.value, str):
+            continue
+        terms = [w for w in words_of(f.value) if len(w) > 3]
+        line = next((s.text for s in d.sections if terms and all(
+            any(same_word(t, w) for w in words_of(s.text)) for t in terms)), None)
+        if line:
+            f.status, f.reason, f.evidence, f.span = Status.REVIEW_REQUIRED, f"{FROM_DOC}: „{line}“", line, None
+    out = [Fact(field="allergies", value=None, status=Status.REVIEW_REQUIRED, evidence=w.evidence,
+                reason=f"претходен документ: {w.message}")
+           for w in warnings(d.sections, report) if w.level == "danger"]
+    if d.patient_match is False:
+        out.append(Fact(field="document", value=None, status=Status.REVIEW_REQUIRED,
+                        reason="претходниот документ не го именува овој пациент: проверете дали е за него"))
+    return out

@@ -11,11 +11,12 @@ interface Section {
   terms: string[];
 }
 
-interface DocumentResult {
+export interface DocumentResult {
   text: string;
   engine: string;
   sections: Section[];
   patient_match: boolean | null; // the report's patient named in the document; null: cannot tell
+  sig: string; // the server read it; /verify and /export ignore unsigned sections
 }
 
 interface Warning {
@@ -35,9 +36,10 @@ const LABEL: Record<Kind, string> = {
 interface Props {
   report: Report | null;
   patient?: string; // compared with the raw document on the server; the document's own name never comes back
+  onDocument?: (doc: DocumentResult | null) => void; // signed sections: a second witness in the check (App -> /verify)
 }
 
-export default function DocumentPanel({ report, patient = "" }: Props) {
+export default function DocumentPanel({ report, patient = "", onDocument }: Props) {
   const [doc, setDoc] = useState<DocumentResult | null>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
   const [busy, setBusy] = useState(false);
@@ -57,6 +59,7 @@ export default function DocumentPanel({ report, patient = "" }: Props) {
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.detail ?? `HTTP ${r.status}`);
       setDoc(body as DocumentResult);
+      onDocument?.(body as DocumentResult);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

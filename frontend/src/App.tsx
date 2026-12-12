@@ -5,7 +5,7 @@ import RecorderPanel from "./panels/RecorderPanel";
 import ReportPanel from "./panels/ReportPanel";
 import { loadReport, type ReportOrigin } from "./panels/ReportSource";
 import EvidencePanel from "./panels/EvidencePanel";
-import DocumentPanel from "./panels/DocumentPanel";
+import DocumentPanel, { type DocumentResult } from "./panels/DocumentPanel";
 import { patientName } from "./pii";
 import type { Role } from "./doctors";
 
@@ -39,6 +39,9 @@ export default function App() {
   const [selected, setSelected] = useState<[number, number] | null>(null); // clicked fact's evidence span
   const [error, setError] = useState("");
   const [role, setRole] = useState<Role | null>(null); // chosen at signing; none: no role checks
+  // The previous document as a second witness: only its signed sections go to the check, never into the report.
+  const [prevDoc, setPrevDoc] = useState<DocumentResult | null>(null);
+  const docContext = prevDoc && { sections: prevDoc.sections, patient_match: prevDoc.patient_match, sig: prevDoc.sig };
   const [asrTranscript, setAsrTranscript] = useState(""); // what Whisper (or the cache) wrote, before any correction
 
   const [patient, setPatient] = useState(""); // shown at the top of the report; prefilled from the dictation
@@ -91,14 +94,14 @@ export default function App() {
   useEffect(() => {
     if (!report) return;
     setVerifying(true);
-    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError, role })
+    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError, role, document: docContext })
       .then((r) => {
         setFacts(r.facts);
         setSelected(null); // a span from the old facts may point at a different sentence
       })
       .catch((e) => setError(friendly(e)))
       .finally(() => setVerifying(false));
-  }, [transcript, report, injectError, role]);
+  }, [transcript, report, injectError, role, docContext]);
   const today = new Date().toLocaleDateString("mk-MK", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   return (
@@ -127,7 +130,7 @@ export default function App() {
         {error && <p role="alert" className="dm-alert">{error}</p>}
         <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript}
                        onEdit={onEditTranscript} />
-        <DocumentPanel report={report} patient={patient} />
+        <section data-field="document"><DocumentPanel report={report} patient={patient} onDocument={setPrevDoc} /></section>
         <div className="dm-workspace">
           <ReportPanel patient={patient} onPatient={setPatient} report={report} source={reportSource} transcript={transcript} onChange={setReport} facts={facts} />
           <EvidencePanel
@@ -145,6 +148,7 @@ export default function App() {
             role={role}
             onRole={setRole}
             transcriptOriginal={asrTranscript !== transcript ? asrTranscript : null}
+            previousDocument={docContext}
             verifying={verifying}
           />
         </div>

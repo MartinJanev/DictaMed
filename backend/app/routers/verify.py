@@ -612,6 +612,8 @@ def required_facts(report: dict, facts: list[Fact]) -> list[Fact]:
 def verify(body: VerifyRequest) -> VerifyResponse:
     report = body.report.model_dump()
     facts, injected = check(body.transcript, report, body.inject_error, body.omit_fact)
+    from app.routers.document import document_facts  # here: document.py imports this module
+    facts += document_facts(report, body.document, facts)
     facts += required_facts(report, facts)
     return VerifyResponse(facts=facts + role_facts(report, body.role, facts), source="injected" if injected else "live")
 
@@ -658,16 +660,19 @@ def export(body: ExportRequest):
     # transcript when Whisper misheard), never ticked away; only doubts get the doctor's "Потврдувам".
     report = body.report.model_dump()
     facts, _ = check(body.transcript, report, False)
+    from app.routers.document import FROM_DOC, document_facts  # here: document.py imports this module
+    conflicts = document_facts(report, body.document, facts)  # also marks undictated facts the document names
     checked = len(facts)  # the threshold below judges the draft, not the completeness checks
     facts += required_facts(report, facts)
     to_fix = [f.field for f in facts if f.status in MUST_FIX]
     if to_fix:
         raise HTTPException(409, f"Поправете ги во извештајот или транскриптот, не се потврдуваат: {', '.join(to_fix)}")
-    doubts = sum(f.status != Status.SUPPORTED for f in facts[:checked])
+    # A fact the previous document names has (older) evidence: a tick, but not a doubt about the draft.
+    doubts = sum(f.status != Status.SUPPORTED and not (f.reason or "").startswith(FROM_DOC) for f in facts[:checked])
     if doubts > MAX_DOUBT * checked:  # role checks below are about completeness, not counted here
         raise HTTPException(409, f"Нацртот е премногу несигурен ({doubts} од {checked} полиња означени). "
                                  "Диктирајте повторно или поправете ги полињата.")
-    facts += role_facts(report, body.role, facts)
+    facts += conflicts + role_facts(report, body.role, facts)
     unconfirmed = [f.field for f in facts if f.status != Status.SUPPORTED and f.field not in body.acknowledged]
     if unconfirmed:
         raise HTTPException(409, f"Непотврдени полиња: {', '.join(unconfirmed)}")

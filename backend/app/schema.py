@@ -78,6 +78,7 @@ class VerifyRequest(BaseModel):
     inject_error: bool = False
     omit_fact: bool = False  # demo: drop one dictated fact so the check shows it as MISSING
     role: Role | None = None
+    document: dict | None = None  # signed sections from /document: a second witness, never a source
 
 
 class VerifyResponse(BaseModel):
@@ -92,3 +93,4 @@ class ExportRequest(ReportResponse):  # facts are re-verified on the server; the
     role: Role | None = None
     # What Whisper (or the cache) wrote, when the doctor corrected a misheard word; the DOCX shows both.
     transcript_original: str | None = None
+    document: dict | None = None  # signed sections from /document, re-checked here
