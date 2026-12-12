@@ -1,6 +1,6 @@
 # ДиктаМед Guard
 
-Live app: https://team22--ajhak.reporun.finki.net.mk (RepoRun team22, team access; every push to `master` redeploys via webhook).
+Live app: https://team22--ajhak.reporun.finki.net.mk (RepoRun team22, team access; every push to `master` redeploys via `.github/workflows/deploy.yml`; pushes to other branches never deploy).
 
 Full plan: `docs/ДиктаМед Guard — документација за почеток (AJ HACK 2026).md`.
 
