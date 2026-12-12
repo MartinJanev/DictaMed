@@ -17,7 +17,7 @@ if _ENV.exists():
 # "missing" placeholder lets the app and tests import without a key; real calls will 401.
 client = OpenAI(
     base_url="https://litellm.vezilka.ai/v1",
-    api_key=os.environ.get("VEZILKA_API_KEY", "missing"),
+    api_key=os.environ.get("VEZILKA_API_KEY") or "missing",  # empty key: start, then rules mode
     timeout=300,  # one Qwen request per team key at a time; others queue
 )
 

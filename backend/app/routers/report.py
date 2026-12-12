@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from hashlib import sha256
 from pathlib import Path
 from threading import Lock
@@ -77,6 +78,37 @@ def _fallback(original: str, clean: str, reason: str) -> ReportResult:
     return ReportResult(report=rules(clean), source="rules", fallback=reason)
 
 
+def unresolved(clean: str, draft: Draft, limit: int = 10) -> list[str]:
+    """Masked sentences with no value of the draft in them. A coverage hint, not a completeness proof."""
+    values = []
+    for value in draft.model_dump().values():
+        items = value if isinstance(value, list) else [value]
+        for item in items:
+            parts = item.values() if isinstance(item, dict) else [item]
+            values += [str(v).casefold() for v in parts if v not in (None, True, False)]
+    numbers = {v.removesuffix(".0") for v in values if re.fullmatch(r"\d+(?:\.\d+)?", v)}
+    words = [v for v in values if len(v) >= 3 and v not in numbers]
+    out = []
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", clean):
+        s = sentence.strip()
+        bare = re.sub(r"\[[A-Z]+_\d+\]", "", s)
+        if len(re.findall(r"[^\W\d_]{3,}", bare)) < 2:
+            continue  # only tags, a name line or a fragment
+        low = s.casefold()
+        if any(w in low or low.rstrip(".") in w for w in words):
+            continue
+        if numbers & set(re.findall(r"\d+(?:[.,]\d+)?", s.replace(",", "."))):
+            continue
+        out.append(s)
+    return out[:limit]
+
+
+def _limited(result: ReportResult, clean: str) -> ReportResult:
+    if result.source == "rules":
+        result.unresolved = unresolved(clean, result.report) or None
+    return result
+
+
 def _unsafe():
     return HTTPException(503, "Маскирањето не е потврдено. Текстот не е испратен до генераторот.")
 
@@ -91,7 +123,7 @@ def draft_for(text: str, request: Request) -> ReportResult:
         raise _unsafe() from None
 
     if not os.environ.get("VEZILKA_API_KEY", "").strip():
-        return _fallback(text, preliminary, "no_key")
+        return _limited(_fallback(text, preliminary, "no_key"), preliminary)
     _live_limit.check(request)
     if not _team_queue.acquire(blocking=False):
         raise HTTPException(429, "Во тек е друго барање. Обидете се повторно.")
@@ -110,11 +142,11 @@ def draft_for(text: str, request: Request) -> ReportResult:
         try:
             return ReportResult(report=_generate(clean), source="live")
         except (APITimeoutError, TimeoutError):
-            return _fallback(text, clean, "timeout")
+            return _limited(_fallback(text, clean, "timeout"), clean)
         except OpenAIError:
-            return _fallback(text, clean, "gateway_error")
+            return _limited(_fallback(text, clean, "gateway_error"), clean)
         except (ValueError, TypeError, RecursionError):
-            return _fallback(text, clean, "invalid_draft")
+            return _limited(_fallback(text, clean, "invalid_draft"), clean)
     finally:
         _team_queue.release()
 
@@ -129,4 +161,6 @@ def report(
     response.headers["X-Injected-Error"] = str(result.injected_error).lower()
     if result.fallback:
         response.headers["X-Report-Fallback"] = result.fallback
+    if result.unresolved:
+        response.headers["X-Report-Unresolved"] = str(len(result.unresolved))
     return result if include_meta else result.report
