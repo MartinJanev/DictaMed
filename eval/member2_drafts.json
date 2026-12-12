@@ -1,0 +1,704 @@
+{
+  "reference": {
+    "DM_004": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "оттежнето дишење",
+          "свиркање во градите"
+        ],
+        "duration_days": 2,
+        "fever": false,
+        "temperature_c": null,
+        "spo2": 94,
+        "pulse_bpm": 96,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "салбутамол",
+            "dose": null,
+            "unit": null,
+            "frequency": "2 вдишувања по потреба"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 3,
+        "diagnosis": "бронхијална астма во егзацербација",
+        "therapy": "салбутамол инхалатор, 2 вдишувања по потреба"
+      }
+    },
+    "DM_005": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "главоболка"
+        ],
+        "duration_days": null,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": 78,
+        "bp_systolic": 165,
+        "bp_diastolic": 100,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "амлодипин",
+            "dose": 5.0,
+            "unit": "mg",
+            "frequency": "еднаш дневно"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 30,
+        "diagnosis": "артериска хипертензија",
+        "therapy": "амлодипин 5 mg"
+      }
+    },
+    "DM_006": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "печење при мокрење",
+          "често мокрење"
+        ],
+        "duration_days": 2,
+        "fever": null,
+        "temperature_c": 37.2,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": [],
+        "medications": [
+          {
+            "name": "нитрофурантоин",
+            "dose": 100.0,
+            "unit": "mg",
+            "frequency": "2 пати дневно 5 дена"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": null,
+        "diagnosis": "акутен циститис",
+        "therapy": "нитрофурантоин 100 mg 2 пати дневно 5 дена"
+      }
+    },
+    "DM_007": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "кашлица",
+          "жолт исплукок"
+        ],
+        "duration_days": 4,
+        "fever": true,
+        "temperature_c": 39.4,
+        "spo2": 91,
+        "pulse_bpm": 108,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": [
+          "сулфонамиди"
+        ],
+        "medications": [
+          {
+            "name": "цефтриаксон",
+            "dose": 2.0,
+            "unit": "g",
+            "frequency": "еднаш дневно"
+          }
+        ],
+        "recommendations": [
+          "хоспитализација"
+        ],
+        "follow_up_days": null,
+        "diagnosis": "пневмонија",
+        "therapy": "цефтриаксон 2 g интравенски еднаш дневно"
+      }
+    },
+    "DM_008": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "ототоци на нозете",
+          "отежнато дишење при напор"
+        ],
+        "duration_days": 7,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": 95,
+        "pulse_bpm": 88,
+        "bp_systolic": 135,
+        "bp_diastolic": 80,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "фуросемид",
+            "dose": 40.0,
+            "unit": "mg",
+            "frequency": "наутро"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 7,
+        "diagnosis": "срцева слабост",
+        "therapy": "фуросемид 40 mg наутро"
+      }
+    },
+    "DM_009": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "течни столици",
+          "повраќање"
+        ],
+        "duration_days": null,
+        "fever": null,
+        "temperature_c": 37.8,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "метоклопрамид",
+            "dose": 10.0,
+            "unit": "mg",
+            "frequency": "по потреба"
+          }
+        ],
+        "recommendations": [
+          "орална рехидратација"
+        ],
+        "follow_up_days": 3,
+        "diagnosis": "акутен гастроентеритис",
+        "therapy": "орална рехидратација и метоклопрамид 10 mg по потреба"
+      }
+    },
+    "DM_010": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "зголемена жед",
+          "често мокрење",
+          "слабеење"
+        ],
+        "duration_days": 30,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "метформин",
+            "dose": 500.0,
+            "unit": "mg",
+            "frequency": "2 пати дневно"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 30,
+        "diagnosis": "дијабетес мелитус тип 2",
+        "therapy": "метформин 500 mg 2 пати дневно"
+      }
+    },
+    "DM_011": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "замор",
+          "зголемување на тежината",
+          "чувство на студ"
+        ],
+        "duration_days": 90,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": [],
+        "medications": [
+          {
+            "name": "левотироксин",
+            "dose": 50.0,
+            "unit": "mcg",
+            "frequency": "наутро на празен стомак"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 42,
+        "diagnosis": "хипотироидизам",
+        "therapy": "левотироксин 50 mcg наутро на празен стомак"
+      }
+    },
+    "DM_012": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "печење зад градната коска после јадење"
+        ],
+        "duration_days": 60,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "пантопразол",
+            "dose": 40.0,
+            "unit": "mg",
+            "frequency": "еднаш дневно пред појадок"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 28,
+        "diagnosis": "гастроезофагеална рефлуксна болест",
+        "therapy": "пантопразол 40 mg еднаш дневно пред појадок"
+      }
+    },
+    "DM_013": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "болка во горниот дел на стомакот",
+          "црни столици"
+        ],
+        "duration_days": 2,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "варфарин",
+            "dose": null,
+            "unit": null,
+            "frequency": null
+          }
+        ],
+        "recommendations": [
+          "итна гастроскопија"
+        ],
+        "follow_up_days": null,
+        "diagnosis": "сомнение на крварење од горниот гастроинтестинален тракт",
+        "therapy": null
+      }
+    },
+    "DM_014": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "пулсирачка главоболка на левата страна",
+          "гадење",
+          "пречувствителност на светлина"
+        ],
+        "duration_days": null,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "суматриптан",
+            "dose": 50.0,
+            "unit": "mg",
+            "frequency": "на почеток на нападот, најмногу 2 таблети дневно"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 60,
+        "diagnosis": "мигрена без аура",
+        "therapy": "суматриптан 50 mg на почеток на нападот, најмногу 2 таблети дневно"
+      }
+    },
+    "DM_015": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "вртоглавица",
+          "нестабилност"
+        ],
+        "duration_days": 1,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": 170,
+        "bp_diastolic": 95,
+        "allergies": [
+          "аспирин"
+        ],
+        "medications": null,
+        "recommendations": null,
+        "follow_up_days": null,
+        "diagnosis": null,
+        "therapy": null
+      }
+    }
+  },
+  "whisper": {
+    "DM_004": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "оттежнато дишење",
+          "свиркање во градите"
+        ],
+        "duration_days": 2,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": 94,
+        "pulse_bpm": 96,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "салбутамол",
+            "dose": null,
+            "unit": null,
+            "frequency": "2 вдишувања по потреба"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 3,
+        "diagnosis": "бронхијална астма во егзацербација",
+        "therapy": "салбутамол инхалатор, 2 вдишувања по потреба"
+      }
+    },
+    "DM_005": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "главоболка"
+        ],
+        "duration_days": null,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": 78,
+        "bp_systolic": 165,
+        "bp_diastolic": 100,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "амлодипин",
+            "dose": 5.0,
+            "unit": "mg",
+            "frequency": "еднаш дневно"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 30,
+        "diagnosis": "артериска хипертензија",
+        "therapy": "амлодипин 5 mg еднаш дневно"
+      }
+    },
+    "DM_006": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "печење при мокрење",
+          "често мокрење"
+        ],
+        "duration_days": 2,
+        "fever": null,
+        "temperature_c": 37.2,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": [],
+        "medications": [
+          {
+            "name": "нитрофорантоин",
+            "dose": null,
+            "unit": null,
+            "frequency": "2 пати дневно"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": null,
+        "diagnosis": null,
+        "therapy": "нитрофорантоин 2 пати дневно 5 дена"
+      }
+    },
+    "DM_007": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "кашлица",
+          "жолт исплуток"
+        ],
+        "duration_days": 4,
+        "fever": true,
+        "temperature_c": null,
+        "spo2": 91,
+        "pulse_bpm": 108,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": [
+          "сулфонамиди"
+        ],
+        "medications": [
+          {
+            "name": "цевтриаксон",
+            "dose": 2.0,
+            "unit": "g",
+            "frequency": "еднашдневно"
+          }
+        ],
+        "recommendations": [
+          "хоспитализација"
+        ],
+        "follow_up_days": null,
+        "diagnosis": "пневмонија",
+        "therapy": "цевтриаксон 2 g интравенски еднашдневно"
+      }
+    },
+    "DM_008": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "ототоци на нозете",
+          "отежнато дишење при напор"
+        ],
+        "duration_days": 7,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": 95,
+        "pulse_bpm": 88,
+        "bp_systolic": 135,
+        "bp_diastolic": 80,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "фуросемит",
+            "dose": 40.0,
+            "unit": "mg",
+            "frequency": "наутро"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 7,
+        "diagnosis": "срцева слабост",
+        "therapy": "фуросемит 40 mg наутро"
+      }
+    },
+    "DM_009": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "течни столици",
+          "температура"
+        ],
+        "duration_days": null,
+        "fever": true,
+        "temperature_c": 37.8,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "метоклопрамит",
+            "dose": 10.0,
+            "unit": "mg",
+            "frequency": "по потреба"
+          }
+        ],
+        "recommendations": [
+          "орална рехидратација"
+        ],
+        "follow_up_days": 3,
+        "diagnosis": "акутен гастроентеритис",
+        "therapy": "орална рехидратација и метоклопрамит 10 mg по потреба"
+      }
+    },
+    "DM_010": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "зголемена жет",
+          "често мокрење",
+          "слабеење"
+        ],
+        "duration_days": 30,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "метформин",
+            "dose": 500.0,
+            "unit": "mg",
+            "frequency": "2 пати дневно"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 30,
+        "diagnosis": "дијабетес мелитус тип 2",
+        "therapy": "метформин 500 mg 2 пати дневно"
+      }
+    },
+    "DM_011": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "замор",
+          "зголемување на тежината",
+          "чувство на студ"
+        ],
+        "duration_days": 90,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": [],
+        "medications": [
+          {
+            "name": "левотироксин",
+            "dose": 50.0,
+            "unit": "mcg",
+            "frequency": "наутро на празен стомак"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 42,
+        "diagnosis": "хипотироидизам",
+        "therapy": "левотироксин 50 mcg наутро на празен стомак"
+      }
+    },
+    "DM_012": {
+      "source": "rules",
+      "report": {
+        "symptoms": null,
+        "duration_days": null,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": null,
+        "recommendations": null,
+        "follow_up_days": 28,
+        "diagnosis": "гастрозофагиална рефлуксна болест",
+        "therapy": null
+      }
+    },
+    "DM_013": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "болка во горниот дел на стомакот",
+          "црни столици"
+        ],
+        "duration_days": 2,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "варфарин",
+            "dose": null,
+            "unit": null,
+            "frequency": "редовно"
+          }
+        ],
+        "recommendations": [
+          "ит на гастроскопје"
+        ],
+        "follow_up_days": null,
+        "diagnosis": "сомневање на крварење од горниот гастроинтестинален тракт",
+        "therapy": null
+      }
+    },
+    "DM_014": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "пулсирачка главоболка на левата страна",
+          "гадење",
+          "пречувствителност на светлина"
+        ],
+        "duration_days": null,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": null,
+        "bp_diastolic": null,
+        "allergies": null,
+        "medications": [
+          {
+            "name": "суматриптан",
+            "dose": 50.0,
+            "unit": "mg",
+            "frequency": "на почеток на нападот, најмногу 2 таблети дневно"
+          }
+        ],
+        "recommendations": null,
+        "follow_up_days": 60,
+        "diagnosis": "мигрена без аура",
+        "therapy": "суматриптан 50 mg на почеток на нападот, најмногу 2 таблети дневно"
+      }
+    },
+    "DM_015": {
+      "source": "live",
+      "report": {
+        "symptoms": [
+          "вртоглавица",
+          "нестабилност"
+        ],
+        "duration_days": 1,
+        "fever": null,
+        "temperature_c": null,
+        "spo2": null,
+        "pulse_bpm": null,
+        "bp_systolic": 170,
+        "bp_diastolic": 95,
+        "allergies": [
+          "аспирин"
+        ],
+        "medications": null,
+        "recommendations": [
+          "упатување на МРТ на мозок",
+          "упатување кај невролог"
+        ],
+        "follow_up_days": null,
+        "diagnosis": null,
+        "therapy": null
+      }
+    }
+  }
+}

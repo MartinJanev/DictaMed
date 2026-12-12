@@ -1,7 +1,10 @@
 // Independent development page for Member 2. No changes to the shared application.
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { post, type Fact, type Report, type Sample } from "../api";
+import type { Report, Sample } from "../api";
+import { approvalLine, assignment, doctors } from "../doctors";
+import DoctorProfile from "./DoctorProfile";
+import PreviewApproval from "./PreviewApproval";
 import ReportPanel from "./ReportPanel";
 import { loadReport, type ReportOrigin } from "./ReportSource";
 
@@ -13,30 +16,20 @@ function ReportPreview() {
   const [source, setSource] = useState<ReportOrigin>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [facts, setFacts] = useState<Fact[]>([]);
+  const [profile, setProfile] = useState(() => assignment(doctors[0]));
+  const doctor = approvalLine(profile);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     fetch("/samples").then(r => r.json()).then(setSamples)
       .catch(() => setError("Не се достапни примерите."));
   }, []);
 
-  useEffect(() => {
-    if (!report) return;
-    let active = true;
-    setError("");
-    setFacts([]);
-    post<{ facts: Fact[] }>("/verify", { transcript: original, report, inject_error: false })
-      .then(result => { if (active) setFacts(result.facts); })
-      .catch(() => { if (active) setError("Проверката не успеа."); });
-    return () => { active = false; };
-  }, [report, original]);
-
   async function run(transcript: string) {
     setText(transcript);
     setBusy(true);
     setError("");
     setReport(null);
-    setFacts([]);
     try {
       const result = await loadReport(transcript);
       setOriginal(transcript);
@@ -50,28 +43,26 @@ function ReportPreview() {
   }
 
   return <main className="dm-preview">
+    <DoctorProfile value={profile} onChange={setProfile} />
     <section className="dm-report">
       <h1>ДиктаМед Guard</h1>
-      <p>Само за синтетички примери. Изберете диктат или внесете свој текст.</p>
+      <p>Само за синтетички диктат од еден лекар по прегледот. Разговор за време на прегледот не е поддржан.</p>
       <div className="dm-add">{samples.map(s =>
         <button key={s.id} disabled={busy} onClick={() => run(s.reference_transcript)}>{s.id}</button>
       )}</div>
       <label>Транскрипт
         <textarea rows={6} maxLength={4000} disabled={busy} value={text}
-          onChange={e => { setText(e.target.value); setReport(null); setFacts([]); }} />
+          onChange={e => { setText(e.target.value); setReport(null); }} />
       </label>
       <button disabled={!text.trim() || busy} onClick={() => run(text)}>
         {busy ? "Се обработува…" : "Подготви извештај"}
       </button>
       {error && <p role="alert">{error}</p>}
-      {report && <><h2>Проверка на наодите</h2>
-        <div aria-live="polite">{facts.map(f =>
-          <div key={f.field} className="dm-fact" data-ok={f.status === "SUPPORTED"}>
-            <strong>{f.field} · {f.status}</strong>
-            <div>{f.evidence}</div><small>{f.reason}</small>
-          </div>)}</div></>}
+      {report && <PreviewApproval key={JSON.stringify([doctor, revision])}
+        doctor={doctor} transcript={original} report={report} source={source} />}
     </section>
-    <ReportPanel report={report} source={source} onChange={setReport} />
+    <ReportPanel report={report} source={source}
+      onChange={next => { setReport(next); setRevision(v => v + 1); }} />
   </main>;
 }
 
