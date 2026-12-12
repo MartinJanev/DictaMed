@@ -128,7 +128,18 @@ export default function EvidencePanel({
       <button disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
       </button>
-      {pending > 0 && <p><small>Потврди ги означените полиња ({pending}) пред извоз.</small></p>}
+      {(() => {
+        // Say why the button is disabled: a silent grey button looks broken.
+        const why = [
+          !report && "нема извештај: кликнете „Пример: …“ или снимете диктат",
+          report && empty && "извештајот е празен",
+          report && !signer.trim() && "внесете „Лекар и термин“",
+          pending > 0 && `штиклирајте „Потврдувам“ кај означените полиња (${pending})`,
+        ].filter(Boolean);
+        return why.length > 0 && (
+          <p style={{ color: "#8a5a00" }}><small>За извоз: {why.join("; ")}.</small></p>
+        );
+      })()}
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       {sha && <footer><small>Број на извештај: <code>{reportId}</code> · SHA-256: <code>{sha}</code></small></footer>}
     </section>
