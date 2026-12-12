@@ -262,7 +262,7 @@ def rules(transcript: str) -> Draft:
     stated = ". ".join(known)
     bp = _one(pressures)
     recommendation = _explicit(text, "препорака|препорачана е")
-    diagnosis = _explicit(text, "(?:работна )?дијагноза")
+    diagnosis = _explicit(text, "(?:работна )?дијагноза(?:та)?")  # „Дијагнозата е …“ too
     return Draft(
         symptoms=_list(
             list(dict.fromkeys(symptoms)),

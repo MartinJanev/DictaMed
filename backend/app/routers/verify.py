@@ -114,6 +114,55 @@ def flatten(report: dict) -> list[tuple[str, object]]:
     return out
 
 
+# Whisper writes medical words slightly wrong („Феврилјацио атриорум“, „палтации“). For READING the dictation a near
+# miss counts as the word; a report value spelled that way is flagged in in_context, never silently accepted.
+# ponytail: fixed lists and a similarity cutoff, not a medical spell checker; extend the lists with a clinician.
+NEAR_LATIN = {"фибрилацио атриорум": "атријална фибрилација", "бронхитис акута": "акутен бронхитис",
+              "тонзилитис акута": "акутен тонзилитис", "долор торацис": "болка во градите"}
+SYMPTOM_WORDS = ["палпитации", "кашлица", "главоболка", "вртоглавица", "гадење", "повраќање", "пролив", "замор",
+                 "диспнеа", "исплукување"]
+NEAR = 85  # % similarity: catches one or two wrong letters, not a different word
+
+
+def near_misses(t: str) -> str:
+    toks = list(re.finditer(r"[а-шѓќѕјљњџ]+", t))
+    fixes = []  # (start, end, word), applied from the end so offsets stay valid
+    for phrase, word in NEAR_LATIN.items():
+        n = len(phrase.split())
+        for k in range(len(toks) - n + 1):
+            a, b = toks[k].start(), toks[k + n - 1].end()
+            if t[a:b] != phrase and fuzz.ratio(t[a:b], phrase) >= NEAR:
+                fixes.append((a, b, word))
+    for m in toks:
+        w = m[0]
+        if len(w) > 5 and w not in SYMPTOM_WORDS and not re.search(SYMPTOM, w) and \
+                (hit := process.extractOne(w, SYMPTOM_WORDS, scorer=fuzz.ratio, score_cutoff=NEAR)):
+            fixes.append((m.start(), m.end(), hit[0]))
+    kept, end = [], -1
+    for a, b, word in sorted(fixes):  # the first fix wins where two overlap
+        if a >= end:
+            kept.append((a, b, word))
+            end = b
+    for a, b, word in reversed(kept):
+        t = t[:a] + word + t[b:]
+    return t
+
+
+def misheard(base: str, value: str) -> tuple[str, str] | None:
+    """An allergen or symptom in the report that is a near miss of a known word -> (as written, what it resembles)."""
+    for w in re.findall(r"[а-шѓќѕјљњџ]+", value.lower()):
+        if len(w) <= 4:
+            continue
+        if base == "allergies" and w not in DRUGS and not any(same_word(d, w) for d in DRUGS):
+            # allergens: short list, a wrong allergy is dangerous -> a lower cutoff („пиницелин“ is 78%)
+            if hit := process.extractOne(w, DRUGS, scorer=fuzz.ratio, score_cutoff=75):
+                return w, hit[0]
+        if base == "symptoms" and w not in SYMPTOM_WORDS and not re.search(SYMPTOM, w):
+            if hit := process.extractOne(w, SYMPTOM_WORDS, scorer=fuzz.ratio, score_cutoff=NEAR):
+                return w, hit[0]
+    return None
+
+
 def normalise(text: str) -> str:
     """Lowercase, number words -> digits, units -> mg / %.
 
@@ -123,6 +172,7 @@ def normalise(text: str) -> str:
     t = merge_mixed(t)
     for pat, word in LATIN:
         t = re.sub(pat, word, t)
+    t = near_misses(t)
     # "6 недели" / "1 месец" -> days, so duration and follow-up compare in one unit. ponytail: month = 30 days.
     t = re.sub(r"\b(\d+)\s+недел\w*", lambda m: f"{int(m[1]) * 7} дена", t)
     t = re.sub(r"\b(\d+)\s+месец\w*", lambda m: f"{int(m[1]) * 30} дена", t)
@@ -552,6 +602,8 @@ def in_context(f: Fact, report: dict) -> None:
         reasons.append("реченицата не зборува за алергија")
     if short := shortened(base, f.value, norm, report):
         reasons.append(short)
+    if base in ("allergies", "symptoms") and isinstance(f.value, str) and (sus := misheard(base, f.value)):
+        reasons.append(f"„{sus[0]}“ не е познат збор, можна грешка при препознавање: „{sus[1]}“?")
     if reasons:
         f.status, f.reason = Status.REVIEW_REQUIRED, "; ".join(reasons)
 
