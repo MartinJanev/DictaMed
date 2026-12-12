@@ -33,6 +33,14 @@ export default function EvidencePanel({ transcript, report, facts, transcriptSou
     setSha("");
   }, [facts]);
 
+  // Whole-report status, derived from the facts: says "matches the dictation", never "medically correct".
+  const empty = !!report && Object.values(report).every((v) => v == null); // the server refuses it too (409)
+  const has = (...s: Status[]) => facts.some((f) => s.includes(f.status));
+  const overall: [string, string] | null = !report ? null
+    : empty ? ["red", "Празен извештај"]
+    : has("CONTRADICTED", "MISSING") ? ["red", "Неусогласен со диктатот: противречност или испуштен факт"]
+    : has("UNSUPPORTED", "REVIEW_REQUIRED") ? ["goldenrod", "Потребна е проверка"]
+    : ["green", "Усогласен со диктатот"];
   const pending = facts.filter((f) => f.status !== "SUPPORTED" && !acknowledged.includes(f.field)).length;
 
   async function exportDocx() {
@@ -62,6 +70,12 @@ export default function EvidencePanel({ transcript, report, facts, transcriptSou
       {injectError && (
         <p><mark>СИМУЛИРАНА ГРЕШКА: резултатите се означени source: injected</mark></p>
       )}
+      {overall && (
+        <p role="status" style={{ borderLeft: `6px solid ${overall[0]}`, paddingLeft: 8 }}>
+          <b>{overall[1]}</b>
+          <br /><small>Проверка наспроти транскриптот, не медицинска проценка.</small>
+        </p>
+      )}
       <ul>
         {facts.map((f) => (
           <li key={f.field} style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8 }}>
@@ -84,7 +98,7 @@ export default function EvidencePanel({ transcript, report, facts, transcriptSou
         ))}
       </ul>
       <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />
-      <button disabled={!report || !doctor.trim() || pending > 0} onClick={exportDocx}>
+      <button disabled={!report || empty || !doctor.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
       </button>
       {pending > 0 && <p><small>Потврди ги означените полиња ({pending}) пред извоз.</small></p>}
