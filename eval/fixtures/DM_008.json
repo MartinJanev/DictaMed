@@ -1,0 +1,54 @@
+{
+  "id": "DM_008",
+  "language": "mk",
+  "specialty": "cardiology",
+  "synthetic": true,
+  "speaker": "MakyBoss",
+  "audio": "DM_008.wav",
+  "reference_transcript": "Пациентка Весна Димитровска, 76 години. Отоци на нозете и отежнато дишење при напор 1 недела. Негира болка во градите. Крвен притисок 135 на 80, пулс 88, сатурација 95 проценти. Дијагноза срцева слабост. Терапија фуросемид 40 милиграми наутро. Контрола за 7 дена.",
+  "gold_report": {
+    "patient_name": "Весна Димитровска",
+    "age": 76,
+    "symptoms": [
+      "отоци на нозете",
+      "отежнато дишење при напор"
+    ],
+    "negated_findings": [
+      "болка во градите"
+    ],
+    "duration_days": 7,
+    "fever": null,
+    "temperature_c": null,
+    "spo2": 95,
+    "heart_rate": 88,
+    "blood_pressure": "135/80",
+    "lab_values": [],
+    "allergies": [],
+    "current_medications": [],
+    "diagnosis": "срцева слабост",
+    "therapy": [
+      {
+        "name": "фуросемид",
+        "dose": "40 mg",
+        "frequency": "наутро"
+      }
+    ],
+    "follow_up_days": 7,
+    "recommendations": []
+  },
+  "critical_facts": [
+    "отоци на нозете",
+    "диспнеа при напор",
+    "негира болка во градите",
+    "КП 135/80",
+    "пулс 88",
+    "SpO2 95%",
+    "срцева слабост",
+    "фуросемид 40 mg наутро",
+    "контрола 7 дена"
+  ],
+  "traps": [
+    "многу бројки во една реченица"
+  ],
+  "expected_safety_flags": []
+}

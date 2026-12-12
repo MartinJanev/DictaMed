@@ -5,3 +5,4 @@ frontend/dist
 **/__pycache__
 .git
 docs
+eval

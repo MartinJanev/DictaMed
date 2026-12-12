@@ -1,0 +1,52 @@
+{
+  "id": "DM_012",
+  "language": "mk",
+  "specialty": "gastroenterology",
+  "synthetic": true,
+  "speaker": "Martanac",
+  "audio": "DM_012.wav",
+  "reference_transcript": "Пациент Дејан Спасовски, 47 години. Печење зад градната коска после јадење, 2 месеци. Без отежнато голтање и без губење на тежината. Дијагноза гастроезофагеална рефлуксна болест. Терапија пантопразол 40 милиграми еднаш дневно пред појадок. Контрола за 4 недели.",
+  "gold_report": {
+    "patient_name": "Дејан Спасовски",
+    "age": 47,
+    "symptoms": [
+      "печење зад градната коска"
+    ],
+    "negated_findings": [
+      "отежнато голтање",
+      "губење на тежината"
+    ],
+    "duration_days": 60,
+    "fever": null,
+    "temperature_c": null,
+    "spo2": null,
+    "heart_rate": null,
+    "blood_pressure": null,
+    "lab_values": [],
+    "allergies": [],
+    "current_medications": [],
+    "diagnosis": "гастроезофагеална рефлуксна болест",
+    "therapy": [
+      {
+        "name": "пантопразол",
+        "dose": "40 mg",
+        "frequency": "1x1 пред појадок"
+      }
+    ],
+    "follow_up_days": 28,
+    "recommendations": []
+  },
+  "critical_facts": [
+    "печење зад градната коска",
+    "2 месеци",
+    "без отежнато голтање",
+    "без губење на тежина",
+    "ГЕРБ",
+    "пантопразол 40 mg 1x1",
+    "контрола 4 недели"
+  ],
+  "traps": [
+    "две негации со „без“"
+  ],
+  "expected_safety_flags": []
+}

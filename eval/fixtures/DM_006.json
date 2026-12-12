@@ -1,0 +1,59 @@
+{
+  "id": "DM_006",
+  "language": "mk",
+  "specialty": "general",
+  "synthetic": true,
+  "speaker": "Martanac",
+  "audio": "DM_006.wav",
+  "reference_transcript": "Пациентка Ана Костовска, 29 години. Печење при мокрење и често мокрење 2 дена. Температура 37,2. Нема болка во слабината. Урин тест позитивен на леукоцити. Без познати алергии. Дијагноза акутен циститис. Терапија нитрофурантоин 100 милиграми 2 пати дневно 5 дена.",
+  "gold_report": {
+    "patient_name": "Ана Костовска",
+    "age": 29,
+    "symptoms": [
+      "печење при мокрење",
+      "често мокрење"
+    ],
+    "negated_findings": [
+      "болка во слабината"
+    ],
+    "duration_days": 2,
+    "fever": false,
+    "temperature_c": 37.2,
+    "spo2": null,
+    "heart_rate": null,
+    "blood_pressure": null,
+    "lab_values": [
+      {
+        "name": "урин леукоцити",
+        "value": "позитивен",
+        "unit": null
+      }
+    ],
+    "allergies": [],
+    "current_medications": [],
+    "diagnosis": "акутен циститис",
+    "therapy": [
+      {
+        "name": "нитрофурантоин",
+        "dose": "100 mg",
+        "frequency": "2x1"
+      }
+    ],
+    "follow_up_days": null,
+    "recommendations": []
+  },
+  "critical_facts": [
+    "печење при мокрење",
+    "2 дена",
+    "температура 37,2",
+    "нема болка во слабината",
+    "леукоцити позитивни",
+    "акутен циститис",
+    "нитрофурантоин 100 mg 2x1"
+  ],
+  "traps": [
+    "37,2 не е треска",
+    "нема контрола → follow_up_days null"
+  ],
+  "expected_safety_flags": []
+}

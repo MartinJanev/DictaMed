@@ -21,6 +21,13 @@ export interface Fact {
   reason: string | null;
 }
 
+export type TranscriptSource = "live" | "cached";
+
+export interface Transcript {
+  transcript: string;
+  source: TranscriptSource;
+}
+
 export interface Sample {
   id: string;
   specialty: string;

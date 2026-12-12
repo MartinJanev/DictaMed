@@ -1,0 +1,55 @@
+{
+  "id": "DM_007",
+  "language": "mk",
+  "specialty": "pulmonology",
+  "synthetic": true,
+  "speaker": "Lamp",
+  "audio": "DM_007.wav",
+  "reference_transcript": "Пациент Никола Андоновски, 71 година. Кашлица со жолт исплукок и температура 39, 4 дена. Сатурација 91 процент, пулс 108. Алергија на сулфонамиди. Дијагноза пневмонија. Терапија цефтриаксон 2 грама интравенски еднаш дневно. Препорачана хоспитализација.",
+  "gold_report": {
+    "patient_name": "Никола Андоновски",
+    "age": 71,
+    "symptoms": [
+      "кашлица со жолт исплукок"
+    ],
+    "negated_findings": [],
+    "duration_days": 4,
+    "fever": true,
+    "temperature_c": 39.0,
+    "spo2": 91,
+    "heart_rate": 108,
+    "blood_pressure": null,
+    "lab_values": [],
+    "allergies": [
+      "сулфонамиди"
+    ],
+    "current_medications": [],
+    "diagnosis": "пневмонија",
+    "therapy": [
+      {
+        "name": "цефтриаксон",
+        "dose": "2 g i.v.",
+        "frequency": "1x1"
+      }
+    ],
+    "follow_up_days": null,
+    "recommendations": [
+      "хоспитализација"
+    ]
+  },
+  "critical_facts": [
+    "кашлица со исплукок",
+    "температура 39",
+    "4 дена",
+    "SpO2 91%",
+    "пулс 108",
+    "алергија на сулфонамиди",
+    "пневмонија",
+    "цефтриаксон 2 g i.v.",
+    "хоспитализација"
+  ],
+  "traps": [
+    "грама наспроти милиграми"
+  ],
+  "expected_safety_flags": []
+}
