@@ -153,6 +153,12 @@ export default function EvidencePanel({
             </label>
           </fieldset>
         )}
+      {pending > 0 && (
+        // One click instead of N; still the doctor's explicit act, never automatic. Each field stays listed above.
+        <button type="button" onClick={() => setAcknowledged(facts.filter((f) => f.status !== "SUPPORTED").map((f) => f.field))}>
+          ☑ Ги прочитав и потврдувам сите означени полиња ({pending})
+        </button>
+      )}
       <button className="dm-approve" disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
       </button>
