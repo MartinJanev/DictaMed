@@ -1,0 +1,17 @@
+[
+  {
+    "patient_id": "DEMO-01",
+    "name": "Мила Демо",
+    "age": 38
+  },
+  {
+    "patient_id": "DEMO-02",
+    "name": "Дејан Пример",
+    "age": 61
+  },
+  {
+    "patient_id": "DEMO-03",
+    "name": "Ива Пример",
+    "age": 45
+  }
+]

@@ -1,0 +1,160 @@
+[
+  {
+    "patient_id": "DEMO-01",
+    "encounter_id": "VIS-01",
+    "id": "DOC-01",
+    "date": "2026-11-16",
+    "specialty": "Пулмологија",
+    "doctor": "д-р Ива Мирчевска",
+    "organization": "Демо клинички центар",
+    "type": "Специјалистички извештај",
+    "status": "APPROVED",
+    "source": "Синтетичка архива",
+    "summary": "Преглед поради кашлица",
+    "observations": [
+      {
+        "label": "Дијагноза",
+        "value": "Бронхитис"
+      },
+      {
+        "label": "Наод",
+        "value": "Уреден аускултаторен наод"
+      },
+      {
+        "label": "Алергии",
+        "value": "Пеницилин"
+      },
+      {
+        "label": "Претходна терапија",
+        "value": "Парацетамол"
+      },
+      {
+        "label": "SpO₂",
+        "value": "98",
+        "unit": "%"
+      },
+      {
+        "label": "FEV1",
+        "value": "2,9",
+        "unit": "L"
+      }
+    ],
+    "followUps": [
+      {
+        "kind": "Контрола",
+        "text": "Пулмолошка контрола за еден месец"
+      }
+    ]
+  },
+  {
+    "patient_id": "DEMO-02",
+    "encounter_id": "VIS-02",
+    "id": "DOC-02",
+    "date": "2026-10-04",
+    "specialty": "Кардиологија",
+    "doctor": "д-р Ана Петровска",
+    "organization": "Демо клинички центар",
+    "type": "Специјалистички извештај",
+    "status": "APPROVED",
+    "source": "Синтетичка архива",
+    "summary": "Контрола на крвен притисок",
+    "observations": [
+      {
+        "label": "Хронична состојба",
+        "value": "Хипертензија"
+      },
+      {
+        "label": "Последна потврдена терапија",
+        "value": "Амлодипин"
+      },
+      {
+        "label": "Крвен притисок",
+        "value": "130/80",
+        "unit": "mmHg"
+      },
+      {
+        "label": "Пулс",
+        "value": "72",
+        "unit": "уд./мин"
+      }
+    ],
+    "followUps": [
+      {
+        "kind": "Контрола",
+        "text": "Контрола за три месеци"
+      }
+    ]
+  },
+  {
+    "patient_id": "DEMO-01",
+    "encounter_id": "VIS-03",
+    "id": "DOC-03",
+    "date": "2026-09-12",
+    "specialty": "Општа медицина",
+    "doctor": "д-р Бојан Димов",
+    "organization": "Демо здравствен дом",
+    "type": "Упат",
+    "status": "APPROVED",
+    "source": "Синтетичка архива",
+    "summary": "Продолжена кашлица",
+    "observations": [
+      {
+        "label": "SpO₂",
+        "value": "97",
+        "unit": "%"
+      },
+      {
+        "label": "Пулс",
+        "value": "75",
+        "unit": "уд./мин"
+      }
+    ],
+    "followUps": [
+      {
+        "kind": "Упат",
+        "text": "Преглед кај пулмолог"
+      }
+    ]
+  },
+  {
+    "patient_id": "DEMO-02",
+    "encounter_id": "VIS-04",
+    "id": "DOC-04",
+    "date": "2026-08-02",
+    "specialty": "Ендокринологија",
+    "doctor": "д-р Елена Демо",
+    "organization": "Демо клинички центар",
+    "type": "Лабораториски наод",
+    "status": "APPROVED",
+    "source": "Синтетичка архива",
+    "summary": "Контролен лабораториски наод",
+    "observations": [
+      {
+        "label": "HbA1c",
+        "value": "6,2",
+        "unit": "%"
+      }
+    ],
+    "followUps": []
+  },
+  {
+    "patient_id": "DEMO-03",
+    "encounter_id": "VIS-05",
+    "id": "DOC-05",
+    "date": "2026-07-23",
+    "specialty": "Гастроентерологија",
+    "doctor": "д-р Марко Демо",
+    "organization": "Демо клинички центар",
+    "type": "Специјалистички извештај",
+    "status": "APPROVED",
+    "source": "Синтетичка архива",
+    "summary": "Преглед поради болка во стомакот",
+    "observations": [
+      {
+        "label": "Наод",
+        "value": "Уреден ултразвучен наод"
+      }
+    ],
+    "followUps": []
+  }
+]
