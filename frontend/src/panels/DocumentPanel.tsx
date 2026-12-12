@@ -83,7 +83,6 @@ export default function DocumentPanel({ report, patient = "" }: Props) {
     <section className="dm-panel dm-document">
       <header className="dm-panel-head">
         <h2>Претходен документ</h2>
-        <span className="dm-head-right dm-chip">{doc ? `Од документ (${doc.engine}), не од диктатот` : "OCR · ВЕЗИЛКА"}</span>
       </header>
       <div className="dm-panel-body">
       <p className="dm-hint">

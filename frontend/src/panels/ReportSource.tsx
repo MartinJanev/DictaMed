@@ -35,6 +35,8 @@ export async function loadReport(transcript: string, signal?: AbortSignal) {
 }
 
 export default function ReportSource({ source }: { source?: ReportOrigin }) {
+  // Live is the normal case: no badge. Cached and rules stay visible: the doctor must know the draft is limited.
+  if (!source || source === "live") return null;
   const reason = source && source !== "live" && lastFallback ? reasons[lastFallback] : undefined;
   return <span data-source={source} role="status">
     {source ? labels[source] : "Изворот не е пренесен"}
