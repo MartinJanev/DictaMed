@@ -1,9 +1,10 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
-  "symptoms": null,
-  "duration_days": null,
+  "symptoms": [
+   "печење зад градната коска после јадење"
+  ],
+  "duration_days": 60,
   "fever": null,
   "temperature_c": null,
   "spo2": null,
@@ -16,11 +17,11 @@
     "name": "пантопразол",
     "dose": 40.0,
     "unit": "mg",
-    "frequency": "еднаш дневно"
+    "frequency": "еднаш дневно пред појадок"
    }
   ],
   "recommendations": null,
-  "follow_up_days": null,
+  "follow_up_days": 28,
   "diagnosis": "гастроезофагеална рефлуксна болест",
   "therapy": "пантопразол 40 mg еднаш дневно пред појадок"
  },
@@ -44,7 +45,7 @@
     "frequency": "еднаш дневно пред појадок"
    }
   ],
-  "recommendations": [],
+  "recommendations": null,
   "follow_up_days": 28,
   "diagnosis": "гастроезофагеална рефлуксна болест",
   "therapy": "пантопразол 40 mg еднаш дневно пред појадок"

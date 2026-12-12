@@ -1,17 +1,26 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
-  "symptoms": null,
-  "duration_days": null,
+  "symptoms": [
+   "печење при мокрење",
+   "често мокрење"
+  ],
+  "duration_days": 2,
   "fever": null,
-  "temperature_c": null,
+  "temperature_c": 37.2,
   "spo2": null,
   "pulse_bpm": null,
   "bp_systolic": null,
   "bp_diastolic": null,
   "allergies": [],
-  "medications": null,
+  "medications": [
+   {
+    "name": "нитрофурантоин",
+    "dose": 100.0,
+    "unit": "mg",
+    "frequency": "2 пати дневно 5 дена"
+   }
+  ],
   "recommendations": null,
   "follow_up_days": null,
   "diagnosis": "акутен циститис",
@@ -23,7 +32,7 @@
    "често мокрење"
   ],
   "duration_days": 2,
-  "fever": true,
+  "fever": null,
   "temperature_c": 37.2,
   "spo2": null,
   "pulse_bpm": null,

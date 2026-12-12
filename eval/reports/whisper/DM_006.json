@@ -1,29 +1,12 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
-  "symptoms": null,
-  "duration_days": null,
-  "fever": null,
-  "temperature_c": null,
-  "spo2": null,
-  "pulse_bpm": null,
-  "bp_systolic": null,
-  "bp_diastolic": null,
-  "allergies": [],
-  "medications": null,
-  "recommendations": null,
-  "follow_up_days": null,
-  "diagnosis": null,
-  "therapy": "нитрофорантоин 2 пати дневно 5 дена"
- },
- "qwen": {
   "symptoms": [
    "печење при мокрење",
    "често мокрење"
   ],
   "duration_days": 2,
-  "fever": true,
+  "fever": null,
   "temperature_c": 37.2,
   "spo2": null,
   "pulse_bpm": null,
@@ -38,7 +21,33 @@
     "frequency": "2 пати дневно"
    }
   ],
-  "recommendations": [],
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": null,
+  "therapy": "нитрофорантоин 2 пати дневно 5 дена"
+ },
+ "qwen": {
+  "symptoms": [
+   "печење при мокрење",
+   "често мокрење"
+  ],
+  "duration_days": 2,
+  "fever": null,
+  "temperature_c": 37.2,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": [],
+  "medications": [
+   {
+    "name": "нитрофорантоин",
+    "dose": null,
+    "unit": null,
+    "frequency": "2 пати дневно"
+   }
+  ],
+  "recommendations": null,
   "follow_up_days": null,
   "diagnosis": null,
   "therapy": "нитрофорантоин 2 пати дневно 5 дена"

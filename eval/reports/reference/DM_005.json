@@ -1,6 +1,5 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
   "symptoms": [
    "главоболка"
@@ -22,7 +21,7 @@
    }
   ],
   "recommendations": null,
-  "follow_up_days": null,
+  "follow_up_days": 30,
   "diagnosis": "артериска хипертензија",
   "therapy": "амлодипин 5 mg еднаш дневно"
  },
@@ -46,7 +45,7 @@
     "frequency": "еднаш дневно"
    }
   ],
-  "recommendations": [],
+  "recommendations": null,
   "follow_up_days": 30,
   "diagnosis": "артериска хипертензија",
   "therapy": "амлодипин 5 mg еднаш дневно"

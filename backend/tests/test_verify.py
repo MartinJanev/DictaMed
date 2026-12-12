@@ -398,3 +398,9 @@ def test_misheard_drug_name_needs_review():  # Whisper "цевтриаксон",
     t = "Терапија цевтриаксон 2 грама интравенски."
     facts = verify(t, medications=[{"name": "цевтриаксон", "dose": 2, "unit": "g"}])
     assert status(facts, "medications[0].name") == "REVIEW_REQUIRED" and "цефтриаксон" in facts["medications[0].name"]["reason"]
+
+
+def test_dictated_referral_left_out_is_missing():  # DM_015: Qwen dropped „се упатува на КТ на мозок и кај невролог“
+    t = "Дијагноза засега не е поставена, се упатува на КТ на мозок и кај невролог."
+    assert status(verify(t), "recommendations") == "MISSING"
+    assert "recommendations" not in verify("Не е потребна хоспитализација.")

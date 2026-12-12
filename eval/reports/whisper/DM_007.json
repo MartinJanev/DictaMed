@@ -1,12 +1,12 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
   "symptoms": [
-   "кашлица"
+   "кашлица",
+   "жолт исплуток"
   ],
   "duration_days": 4,
-  "fever": null,
+  "fever": true,
   "temperature_c": null,
   "spo2": 91,
   "pulse_bpm": 108,
@@ -15,8 +15,17 @@
   "allergies": [
    "сулфонамиди"
   ],
-  "medications": null,
-  "recommendations": null,
+  "medications": [
+   {
+    "name": "цевтриаксон",
+    "dose": 2.0,
+    "unit": "g",
+    "frequency": "еднашдневно"
+   }
+  ],
+  "recommendations": [
+   "хоспитализација"
+  ],
   "follow_up_days": null,
   "diagnosis": "пневмонија",
   "therapy": "цевтриаксон 2 g интравенски еднашдневно"
@@ -28,7 +37,7 @@
   ],
   "duration_days": 4,
   "fever": true,
-  "temperature_c": 39.0,
+  "temperature_c": null,
   "spo2": 91,
   "pulse_bpm": 108,
   "bp_systolic": null,

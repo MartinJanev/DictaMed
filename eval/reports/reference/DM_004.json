@@ -1,12 +1,12 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
   "symptoms": [
-   "отежнато дишење"
+   "оттежнето дишење",
+   "свиркање во градите"
   ],
-  "duration_days": null,
-  "fever": null,
+  "duration_days": 2,
+  "fever": false,
   "temperature_c": null,
   "spo2": 94,
   "pulse_bpm": 96,
@@ -18,7 +18,7 @@
     "name": "салбутамол",
     "dose": null,
     "unit": null,
-    "frequency": null
+    "frequency": "2 вдишувања по потреба"
    }
   ],
   "recommendations": null,
@@ -28,7 +28,7 @@
  },
  "qwen": {
   "symptoms": [
-   "оттежнато дишење",
+   "оттежнето дишење",
    "свиркање во градите"
   ],
   "duration_days": 2,

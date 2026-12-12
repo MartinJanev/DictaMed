@@ -1,9 +1,11 @@
 {
- "source": "rules",
- "why": "ValueError: Недостига изречен доказ.",
+ "source": "live",
  "report": {
-  "symptoms": null,
-  "duration_days": null,
+  "symptoms": [
+   "болка во горниот дел на стомакот",
+   "црни столици"
+  ],
+  "duration_days": 2,
   "fever": null,
   "temperature_c": null,
   "spo2": null,
@@ -16,12 +18,14 @@
     "name": "варфарин",
     "dose": null,
     "unit": null,
-    "frequency": null
+    "frequency": "редовно"
    }
   ],
-  "recommendations": null,
+  "recommendations": [
+   "итна гастроскопија"
+  ],
   "follow_up_days": null,
-  "diagnosis": null,
+  "diagnosis": "сомневање на крварење од горниот гастроинтестинален тракт",
   "therapy": null
  },
  "qwen": {
@@ -49,7 +53,7 @@
    "итна гастроскопија"
   ],
   "follow_up_days": null,
-  "diagnosis": "крварење од горниот гастроинтестинален тракт",
+  "diagnosis": "сомневање на крварење од горниот гастроинтестинален тракт",
   "therapy": null
  }
 }

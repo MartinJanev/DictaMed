@@ -1,10 +1,10 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
   "symptoms": [
-   "главоболка",
-   "гадење"
+   "пулсирачка главоболка на левата страна",
+   "гадење",
+   "пречувствителност на светлина"
   ],
   "duration_days": null,
   "fever": null,
@@ -14,9 +14,16 @@
   "bp_systolic": null,
   "bp_diastolic": null,
   "allergies": null,
-  "medications": null,
+  "medications": [
+   {
+    "name": "суматриптан",
+    "dose": 50.0,
+    "unit": "mg",
+    "frequency": "на почеток на нападот, најмногу 2 таблети дневно"
+   }
+  ],
   "recommendations": null,
-  "follow_up_days": null,
+  "follow_up_days": 60,
   "diagnosis": "мигрена без аура",
   "therapy": "суматриптан 50 mg на почеток на нападот, најмногу 2 таблети дневно"
  },
@@ -42,7 +49,7 @@
     "frequency": "на почеток на нападот, најмногу 2 таблети дневно"
    }
   ],
-  "recommendations": [],
+  "recommendations": null,
   "follow_up_days": 60,
   "diagnosis": "мигрена без аура",
   "therapy": "суматриптан 50 mg на почеток на нападот, најмногу 2 таблети дневно"

@@ -1,0 +1,45 @@
+{
+ "source": "rules",
+ "why": "ValidationError: 1 validation error for Draft\nmedications.0.name\n  Input should be a valid string [type=string_type]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type",
+ "report": {
+  "symptoms": null,
+  "duration_days": null,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": null,
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": "гастрозофагиална рефлуксна болест",
+  "therapy": null
+ },
+ "qwen": {
+  "symptoms": [
+   "печење зад градната коска после јадење"
+  ],
+  "duration_days": 60,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "[PERSON_2]",
+    "dose": 40.0,
+    "unit": "mg",
+    "frequency": "еднаш дневно пред појадок"
+   }
+  ],
+  "recommendations": [],
+  "follow_up_days": 28,
+  "diagnosis": "гастрозофагиална рефлуксна болест",
+  "therapy": null
+ }
+}

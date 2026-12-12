@@ -1,9 +1,11 @@
 {
- "source": "rules",
- "why": "ValueError: Недостига изречен доказ.",
+ "source": "live",
  "report": {
-  "symptoms": null,
-  "duration_days": null,
+  "symptoms": [
+   "болка во горниот дел на стомакот",
+   "црни столици"
+  ],
+  "duration_days": 2,
   "fever": null,
   "temperature_c": null,
   "spo2": null,
@@ -19,7 +21,9 @@
     "frequency": null
    }
   ],
-  "recommendations": null,
+  "recommendations": [
+   "ит на гастроскопје"
+  ],
   "follow_up_days": null,
   "diagnosis": null,
   "therapy": null
@@ -42,14 +46,14 @@
     "name": "варфарин",
     "dose": null,
     "unit": null,
-    "frequency": "редовно"
+    "frequency": null
    }
   ],
   "recommendations": [
-   "итно гастроскопје"
+   "ит на гастроскопје"
   ],
   "follow_up_days": null,
-  "diagnosis": "крварење од горниот гастроинтестинален тракт",
+  "diagnosis": null,
   "therapy": null
  }
 }

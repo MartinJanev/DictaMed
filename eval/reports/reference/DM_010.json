@@ -1,9 +1,12 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
-  "symptoms": null,
-  "duration_days": null,
+  "symptoms": [
+   "зголемена жед",
+   "често мокрење",
+   "слабеење"
+  ],
+  "duration_days": 30,
   "fever": null,
   "temperature_c": null,
   "spo2": null,
@@ -20,7 +23,7 @@
    }
   ],
   "recommendations": null,
-  "follow_up_days": null,
+  "follow_up_days": 30,
   "diagnosis": "дијабетес мелитус тип 2",
   "therapy": "метформин 500 mg 2 пати дневно"
  },
@@ -46,7 +49,7 @@
     "frequency": "2 пати дневно"
    }
   ],
-  "recommendations": [],
+  "recommendations": null,
   "follow_up_days": 30,
   "diagnosis": "дијабетес мелитус тип 2",
   "therapy": "метформин 500 mg 2 пати дневно"

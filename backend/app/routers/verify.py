@@ -92,6 +92,7 @@ ANCHOR = {
 # ponytail: word list from the 15 gold dictations; a symptom outside it is not noticed, extend with a clinician.
 SYMPTOM = (r"кашл|болк|бол\b|вртоглав|гадењ|главобол|замор|отежнат|диспне|оток|отоц|палпитац|печењ|повраќ"
            r"|свиркањ|столиц|пролив|фотофоб|мокрењ|исплук|жед\b|слабеењ|нестабил")
+REFERRAL = r"упат|препорач|хоспитализ"  # a referral or recommendation the report left out (MISSING only)
 
 
 def flatten(report: dict) -> list[tuple[str, object]]:
@@ -327,6 +328,8 @@ def missing(report: dict, sents) -> list[Fact]:
             if field == "medications" and report.get("therapy"):  # dictated, but no known drug in it
                 reason = "терапијата е диктирана, но лекот не е препознаен; проверете го името"
             out.append(fact(field, None, Status.MISSING, s, reason))
+    if report.get("recommendations") is None and (s := find(sents, REFERRAL)) and not negated(s[3], REFERRAL):
+        out.append(fact("recommendations", None, Status.MISSING, s, "упат или препорака во транскриптот, а не во извештајот"))
     if report.get("symptoms") is None and (s := find(sents, SYMPTOM)) and not negated(s[3], SYMPTOM):
         out.append(fact("symptoms", None, Status.MISSING, s, "симптом во транскриптот, а не во извештајот"))
     return out

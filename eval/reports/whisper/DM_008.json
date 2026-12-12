@@ -1,11 +1,11 @@
 {
- "source": "rules",
- "why": "ValueError: Неусогласена вредност.",
+ "source": "live",
  "report": {
   "symptoms": [
-   "отежнато дишење"
+   "ототоци на нозете",
+   "отежнато дишење при напор"
   ],
-  "duration_days": null,
+  "duration_days": 7,
   "fever": null,
   "temperature_c": null,
   "spo2": 95,
@@ -13,7 +13,14 @@
   "bp_systolic": 135,
   "bp_diastolic": 80,
   "allergies": null,
-  "medications": null,
+  "medications": [
+   {
+    "name": "фуросемит",
+    "dose": 40.0,
+    "unit": "mg",
+    "frequency": "наутро"
+   }
+  ],
   "recommendations": null,
   "follow_up_days": 7,
   "diagnosis": "срцева слабост",

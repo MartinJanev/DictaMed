@@ -1,0 +1,54 @@
+{
+ "source": "rules",
+ "why": "ValueError: Неусогласена вредност.",
+ "report": {
+  "symptoms": null,
+  "duration_days": null,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "метформин",
+    "dose": 500.0,
+    "unit": "mg",
+    "frequency": "2 пати дневно"
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": "дијабетес мелитус тип 2",
+  "therapy": "метформин 500 mg 2 пати дневно"
+ },
+ "qwen": {
+  "symptoms": [
+   "зголемена жед",
+   "често мокрење",
+   "слабеење"
+  ],
+  "duration_days": 30,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "метформин",
+    "dose": 500.0,
+    "unit": "mg",
+    "frequency": "2 пати дневно"
+   }
+  ],
+  "recommendations": [],
+  "follow_up_days": 30,
+  "diagnosis": "дијабетес мелитус тип 2",
+  "therapy": "метформин 500 mg 2 пати дневно"
+ }
+}

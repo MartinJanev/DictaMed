@@ -1,6 +1,5 @@
 {
- "source": "rules",
- "why": "ValueError: Недостига изречен доказ.",
+ "source": "live",
  "report": {
   "symptoms": [
    "главоболка"
@@ -9,15 +8,22 @@
   "fever": null,
   "temperature_c": null,
   "spo2": null,
-  "pulse_bpm": null,
-  "bp_systolic": null,
-  "bp_diastolic": null,
+  "pulse_bpm": 78,
+  "bp_systolic": 165,
+  "bp_diastolic": 100,
   "allergies": null,
-  "medications": null,
+  "medications": [
+   {
+    "name": "амлодипин",
+    "dose": 5.0,
+    "unit": "mg",
+    "frequency": "еднаш дневно"
+   }
+  ],
   "recommendations": null,
-  "follow_up_days": null,
-  "diagnosis": null,
-  "therapy": null
+  "follow_up_days": 30,
+  "diagnosis": "артериска хипертензија",
+  "therapy": "амлодипин 5 mg"
  },
  "qwen": {
   "symptoms": [
@@ -39,9 +45,9 @@
     "frequency": "еднаш дневно"
    }
   ],
-  "recommendations": [],
+  "recommendations": null,
   "follow_up_days": 30,
   "diagnosis": "артериска хипертензија",
-  "therapy": "амлодипин 5 mg еднаш дневно"
+  "therapy": "амлодипин 5 mg"
  }
 }

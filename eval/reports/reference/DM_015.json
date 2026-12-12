@@ -1,11 +1,11 @@
 {
- "source": "rules",
- "why": "ValueError: Недостига изречен доказ.",
+ "source": "live",
  "report": {
   "symptoms": [
-   "вртоглавица"
+   "вртоглавица",
+   "нестабилност"
   ],
-  "duration_days": null,
+  "duration_days": 1,
   "fever": null,
   "temperature_c": null,
   "spo2": null,
@@ -16,9 +16,12 @@
    "аспирин"
   ],
   "medications": null,
-  "recommendations": null,
+  "recommendations": [
+   "упатување на КТ на мозок",
+   "упатување кај невролог"
+  ],
   "follow_up_days": null,
-  "diagnosis": "засега не е поставена, се упатува на кт на мозок и кај невролог",
+  "diagnosis": null,
   "therapy": null
  },
  "qwen": {
@@ -38,8 +41,8 @@
   ],
   "medications": null,
   "recommendations": [
-   "КТ на мозок",
-   "кај невролог"
+   "упатување на КТ на мозок",
+   "упатување кај невролог"
   ],
   "follow_up_days": null,
   "diagnosis": null,
