@@ -41,18 +41,22 @@ export default function App() {
     }
   }
 
-  // Re-verify whenever the report is (re)generated, edited, or the inject toggle flips.
+  const doctor = profile ? doctors.find((d) => d.id === profile.doctorId) : undefined;
+  const role = doctor?.role ?? null;
+  const [verifying, setVerifying] = useState(false); // export waits: old facts must not approve a new report
+
+  // Re-verify whenever the report is (re)generated, edited, the inject toggle flips or the role changes.
   useEffect(() => {
     if (!report) return;
-    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError })
+    setVerifying(true);
+    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError, role })
       .then((r) => {
         setFacts(r.facts);
         setSelected(null); // a span from the old facts may point at a different sentence
       })
-      .catch((e) => setError(friendly(e)));
-  }, [transcript, report, injectError]);
-
-  const doctor = profile ? doctors.find((d) => d.id === profile.doctorId) : undefined;
+      .catch((e) => setError(friendly(e)))
+      .finally(() => setVerifying(false));
+  }, [transcript, report, injectError, role]);
   const today = new Date().toLocaleDateString("mk-MK", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   return (
@@ -82,7 +86,7 @@ export default function App() {
         {error && <p role="alert" className="dm-alert">{error}</p>}
         <DoctorProfile value={profile} onChange={setProfile} />
         <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
-        <DocumentPanel report={report} onText={(t) => onTranscript(t, "live")} />
+        <DocumentPanel report={report} patient={patient} />
         <div className="dm-workspace">
           <ReportPanel patient={patient} onPatient={setPatient} report={report} source={reportSource} transcript={transcript} onChange={setReport} />
           <EvidencePanel
@@ -95,6 +99,9 @@ export default function App() {
             onInjectError={setInjectError}
             onSelect={setSelected}
             doctorProfile={profile ? approvalLine(profile) : undefined}
+            reportSource={reportSource}
+            role={role}
+            verifying={verifying}
           />
         </div>
         <footer className="dm-footer">

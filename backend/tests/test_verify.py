@@ -187,10 +187,10 @@ def test_live_source_by_default():
 
 # --- 3. /export re-verifies; done when: unconfirmed CONTRADICTED -> 409 ---
 
-def export(source="live", acknowledged=()):
+def export(source="live", acknowledged=(), **changes):
     fx = FX["DM_001"]
     return client.post("/export", json={
-        "transcript": fx["reference_transcript"], "report": fx["gold_report"], "source": source,
+        "transcript": fx["reference_transcript"], "report": {**fx["gold_report"], **changes}, "source": source,
         "facts": [], "doctor": "д-р Тест", "acknowledged": list(acknowledged),
     })
 
@@ -207,13 +207,19 @@ def test_export_docx_with_stable_hash():
 
 
 def test_export_unconfirmed_contradicted_409():
-    r = export(source="injected")
+    r = export(spo2=98)  # the doctor's edit contradicts the dictated 96
     assert r.status_code == 409
     assert "spo2" in r.text
 
 
 def test_export_after_confirmation_ok():
-    assert export(source="injected", acknowledged=["spo2"]).status_code == 200
+    assert export(spo2=98, acknowledged=["spo2"]).status_code == 200
+
+
+def test_export_refuses_simulated_error():
+    # The injected value lives only in the facts; a DOCX would show 96 in the report and 98 in the annex.
+    r = export(source="injected", acknowledged=["spo2"])
+    assert r.status_code == 409 and "Симулираната" in r.json()["detail"]
 
 
 # --- real VEZILKA Whisper output (samples/cache): mixed numbers and split drug names ---

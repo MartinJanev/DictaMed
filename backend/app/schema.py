@@ -68,10 +68,15 @@ class Transcript(BaseModel):  # POST /transcribe response, POST /report request
     source: Literal["live", "cached"] = "live"
 
 
+# Матичен лекар settles a case or refers it (упат); a specialist reports back. None: no demo profile chosen.
+Role = Literal["general", "specialist"]
+
+
 class VerifyRequest(BaseModel):
     transcript: str
     report: Report
     inject_error: bool = False
+    role: Role | None = None
 
 
 class VerifyResponse(BaseModel):
@@ -82,3 +87,5 @@ class VerifyResponse(BaseModel):
 class ExportRequest(ReportResponse):  # facts are re-verified on the server; the client's are ignored
     doctor: str
     patient: str | None = Field(None, max_length=120)  # from the dictation or typed by the doctor; DOCX header only
+    report_source: Literal["live", "cached", "rules"] | None = None  # who drafted the report; printed in the DOCX
+    role: Role | None = None

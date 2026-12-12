@@ -33,6 +33,8 @@ STATUS = {
     "MISSING": "Испуштено од извештајот",
     "REVIEW_REQUIRED": "Потребна проверка",
 }
+TITLE = {"specialist": "СПЕЦИЈАЛИСТИЧКИ ИЗВЕШТАЈ", "general": "ИЗВЕШТАЈ ОД МАТИЧЕН ЛЕКАР"}
+ORIGIN = {"live": "Qwen4 во живо", "cached": "кеширан резултат", "rules": "локални правила, без модел"}
 TAGS = {"PERSON": "[име]", "ID": "[ЕМБГ]", "PHONE": "[телефон]", "DATE": "[датум]", "EMAIL": "[е-пошта]",
         "ADDRESS": "[адреса]"}
 
@@ -153,7 +155,8 @@ def _cell_text(cell, text: str, *, bold=False, size=9.5, color=None) -> None:
 
 def build(*, report: dict, facts, transcript_hidden: str, doctor: str, patient: str | None,
           source: str, acknowledged: list[str], report_id: str, digest: str, now: datetime,
-          hide=lambda text: text) -> bytes:
+          hide=lambda text: text, report_source: str | None = None, role: str | None = None,
+          referred: bool = False) -> bytes:
     doc = Document()
     style = doc.styles["Normal"]
     style.font.name = FONT
@@ -175,13 +178,14 @@ def build(*, report: dict, facts, transcript_hidden: str, doctor: str, patient: 
          size=7, color=GREY)
 
     # Title block
-    _para(doc, "МЕДИЦИНСКИ ИЗВЕШТАЈ", bold=True, size=17, color=NAVY, after=0)
+    title = TITLE.get(role, "МЕДИЦИНСКИ ИЗВЕШТАЈ") + (" — УПАТ ДО СПЕЦИЈАЛИСТ" if role == "general" and referred else "")
+    _para(doc, title, bold=True, size=17, color=NAVY, after=0)
     t = _para(doc, f"Број {report_id} · одобрен {local_time(now)}", size=9, color=GREY, after=6)
     _rule(t)
-    if source == "injected":
-        _para(doc, "ВНИМАНИЕ: содржи симулирана грешка (демо).", bold=True, color=RED, after=6)
-    elif source == "cached":
+    if source == "cached":
         _para(doc, "Извор: кеширан пример.", size=9, color=GREY, after=6)
+    if report_source in ORIGIN:  # rules = no model wrote this draft; the reader must know
+        _para(doc, f"Нацрт: {ORIGIN[report_source]}", size=9, color=GREY, after=6)
 
     # Patient and doctor
     if patient and patient.strip():

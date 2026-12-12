@@ -95,6 +95,7 @@ ANCHOR = {
 SYMPTOM = (r"кашл|болк|бол\b|вртоглав|гадењ|главобол|замор|отежнат|диспне|оток|отоц|палпитац|печењ|повраќ"
            r"|свиркањ|столиц|пролив|фотофоб|мокрењ|исплук|жед\b|слабеењ|нестабил")
 REFERRAL = r"упат|препорач|хоспитализ"  # a referral or recommendation the report left out (MISSING only)
+REFERRAL_TO = r"упат|хоспитализ"  # sends the patient on: to a specialist or to hospital
 
 
 def flatten(report: dict) -> list[tuple[str, object]]:
@@ -331,7 +332,7 @@ def check_medication(i: int, med: dict, sents) -> list[Fact]:
 
     if med.get("frequency"):
         field, words = f"medications[{i}].frequency", re.findall(r"\w+", normalise(med["frequency"]))
-        if s and all(w in re.findall(r"\w+", s[3]) for w in words):
+        if s and all(w in re.findall(r"\w+", drug_part(s[3], med["name"])) for w in words):  # this drug's, not the next
             out.append(fact(field, med["frequency"], Status.SUPPORTED, s))
         else:
             out.append(fact(field, med["frequency"], Status.REVIEW_REQUIRED, s, "фреквенцијата не се совпаѓа"))
@@ -459,14 +460,44 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
     for i, med in enumerate(meds or []):
         facts += check_medication(i, med, said)
     plausible(facts, report)
-    for field, pattern in (("symptoms", SYMPTOM), ("recommendations", r"упат|хоспитализ")):
+    for field, pattern in (("symptoms", SYMPTOM), ("recommendations", REFERRAL_TO)):
         if report.get(field):  # None and [] are handled by missing() and check_entity
             facts += left_out(field, report[field], pattern, said)
     if report.get("recommendations"):
         covered = list(report["recommendations"]) + ([report["therapy"]] if report.get("therapy") else [])
         flagged = {f.span for f in facts if f.field == "recommendations"}  # left_out() saw the referral: one flag
         facts += [f for f in left_out_recommendations(covered, said) if f.span not in flagged]
+    for f in facts:
+        in_context(f)
     return facts + missing(report, sents), injected is not None
+
+
+# The right sentence in the wrong context is not evidence: a green field the doctor never stated is worse than one
+# more check. ponytail: word cues on the evidence sentence only; no parser for who / when / how sure.
+CONTEXT = (
+    (r"\b(?:можеби|веројатно|евентуално|можн[аео]?)\b|сомнев", "неизвесно во диктатот"),
+    (r"\b(?:мајка(?:та)?|татко(?:то)?|сестра(?:та)?|брат(?:от)?|сопруг(?:от|а|ата)?|син(?:от)?|ќерка(?:та)?)\b"
+     r"|семејн\w*\s+анамнез|во\s+семејството", "се однесува на друго лице"),
+    (r"\b(?:претходно|порано|вчера|земал[аио]?)\b|прекин|откаж", "историски, прекинат или откажан податок"),
+)
+
+
+def in_context(f: Fact) -> None:
+    """SUPPORTED -> REVIEW_REQUIRED when the evidence sentence hedges, is about someone else or the past,
+    negates the number („не е 96%“), gives the parameter twice, or never says „алерг“ for an allergy."""
+    if f.status != Status.SUPPORTED or not f.evidence:
+        return
+    norm, base = normalise(f.evidence), f.field.split("[")[0].split(".")[0]
+    reasons = [why for pattern, why in CONTEXT if re.search(pattern, norm)]
+    if base in NUMERIC and f.value is not None and not isinstance(f.value, bool):
+        if any(num(m) == num(f.value) for m in re.findall(r"\bне\s+(?:е\s+|беше\s+)?(\d+(?:[.,]\d+)?)", norm)):
+            reasons.append("негирана вредност")
+        if NUMERIC[base][0] and len(re.findall(NUMERIC[base][1], norm)) > 1:  # keyword + number, twice
+            reasons.append("повеќе вредности за ист параметар")
+    if base == "allergies" and f.value != [] and not re.search(ANCHOR["allergies"], norm):
+        reasons.append("реченицата не зборува за алергија")
+    if reasons:
+        f.status, f.reason = Status.REVIEW_REQUIRED, "; ".join(reasons)
 
 
 def _hide(text: str) -> str:
@@ -477,10 +508,30 @@ def _hide(text: str) -> str:
         return "[транскриптот не е вклучен: личните податоци не можеа безбедно да се скријат]"
 
 
+def referred(report: dict) -> bool:
+    return any(re.search(REFERRAL_TO, r.lower()) for r in report.get("recommendations") or [])
+
+
+def role_facts(report: dict, role: str | None, facts: list[Fact]) -> list[Fact]:
+    """What the doctor's role needs before export, as checks the doctor can confirm, never a hard stop.
+
+    Матичен лекар: settles the case (diagnosis + therapy) or refers it (упат). Specialist: diagnosis + therapy or
+    advice back to the GP. A field already flagged is not flagged twice."""
+    if role not in ("general", "specialist") or (role == "general" and referred(report)):
+        return []
+    treated = report.get("therapy") or report.get("medications") or (role == "specialist" and report.get("recommendations"))
+    why = ("специјалистички извештај: потребни се дијагноза и терапија или препорака" if role == "specialist"
+           else "матичен лекар без упат: потребни се дијагноза и терапија, или упат до специјалист")
+    flagged = {f.field.split("[")[0].split(".")[0] for f in facts if f.status != Status.SUPPORTED}
+    return [fact(field, None, Status.REVIEW_REQUIRED, reason=why)
+            for field, ok in (("diagnosis", report.get("diagnosis")), ("therapy", treated)) if not ok and field not in flagged]
+
+
 @router.post("/verify")
 def verify(body: VerifyRequest) -> VerifyResponse:
-    facts, injected = check(body.transcript, body.report.model_dump(), body.inject_error)
-    return VerifyResponse(facts=facts, source="injected" if injected else "live")
+    report = body.report.model_dump()
+    facts, injected = check(body.transcript, report, body.inject_error)
+    return VerifyResponse(facts=facts + role_facts(report, body.role, facts), source="injected" if injected else "live")
 
 
 # Patient identifiers that must never reach the hospital record through a clinical field.
@@ -513,8 +564,13 @@ def export(body: ExportRequest):
     if leaks := personal_data(body.report.model_dump()):
         raise HTTPException(409, "Лични податоци во извештајот, не се внесува во болничкиот систем. "
                                  f"Отстранете ги: {'; '.join(leaks)}")
+    # A simulated error is for the demo screen only: its facts describe a value the report does not hold.
+    if body.source == "injected":
+        raise HTTPException(409, "Симулираната грешка не се извезува. Исклучете „Внеси грешка“.")
     # Never trust the client's facts: re-verify, and every flagged fact needs the doctor's "Потврдувам".
-    facts, _ = check(body.transcript, body.report.model_dump(), body.source == "injected")
+    report = body.report.model_dump()
+    facts, _ = check(body.transcript, report, False)
+    facts += role_facts(report, body.role, facts)
     unconfirmed = [f.field for f in facts if f.status != Status.SUPPORTED and f.field not in body.acknowledged]
     if unconfirmed:
         raise HTTPException(409, f"Непотврдени полиња: {', '.join(unconfirmed)}")
@@ -528,6 +584,7 @@ def export(body: ExportRequest):
     content = docx_report.build(
         report=body.report.model_dump(), facts=facts, transcript_hidden=_hide(body.transcript),
         doctor=body.doctor, patient=body.patient, source=body.source, acknowledged=body.acknowledged,
+        report_source=body.report_source, role=body.role, referred=referred(report),
         report_id=report_id, digest=digest, now=now, hide=_hide)
     return Response(
         content,

@@ -1,8 +1,16 @@
 // Synthetic identities only. A selection is scoped to the current browser page.
+// Матичен лекар settles a case or refers it (упат); a specialist reports back. /verify flags what the role needs.
+export type Role = "general" | "specialist";
+export const ROLE: Record<Role, string> = { general: "Матичен лекар", specialist: "Специјалист" };
+export const ROLE_NEEDS: Record<Role, string> = {
+  general: "дијагноза и терапија, или упат до специјалист",
+  specialist: "дијагноза и терапија или препорака",
+};
 export interface Doctor {
   id: string;
   name: string;
   specialty: string;
+  role: Role;
   license: string;
   city: string;
   institutions: { name: string; departments: string[] }[];
@@ -10,7 +18,7 @@ export interface Doctor {
 
 export const doctors: Doctor[] = [
   {
-    id: "DOC-0001", name: "д-р Ива Мирчевска", specialty: "Пулмологија",
+    id: "DOC-0001", name: "д-р Ива Мирчевска", specialty: "Пулмологија", role: "specialist",
     license: "DEMO-10001", city: "Скопје",
     institutions: [
       { name: "Демо клинички центар", departments: ["Пулмологија", "Респираторна амбуланта"] },
@@ -18,7 +26,7 @@ export const doctors: Doctor[] = [
     ],
   },
   {
-    id: "DOC-0002", name: "д-р Ана Петровска", specialty: "Кардиологија",
+    id: "DOC-0002", name: "д-р Ана Петровска", specialty: "Кардиологија", role: "specialist",
     license: "DEMO-10002", city: "Скопје",
     institutions: [
       { name: "Демо клинички центар", departments: ["Кардиологија", "Кардиолошка амбуланта"] },
@@ -26,7 +34,7 @@ export const doctors: Doctor[] = [
     ],
   },
   {
-    id: "DOC-0003", name: "д-р Бојан Димов", specialty: "Општа медицина",
+    id: "DOC-0003", name: "д-р Бојан Димов", specialty: "Општа медицина", role: "general",
     license: "DEMO-10003", city: "Скопје",
     institutions: [
       { name: "Демо здравствен дом", departments: ["Општа медицина", "Дежурна амбуланта"] },

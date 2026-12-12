@@ -121,3 +121,11 @@ def test_address_with_street_abbreviations_is_masked_whole():
     masked = mask("Адреса: ул. Измислена бр. 7, Скопје")
     assert "Измислена" not in masked and "[ADDRESS_1]" in masked
     assert "Партизанска" not in mask("Живее на бул. Партизанска бр. 12.")
+
+
+def test_stopped_therapy_vs_dictated_allergy_is_info_not_red():
+    from app.routers.document import sections, warnings
+    allergy = {"allergies": ["пеницилин"]}
+    stopped = warnings(sections("Терапија: прекинат амоксицилин 500 mg."), allergy)
+    assert [w.level for w in stopped] == ["info"] and "прекината" in stopped[0].message
+    assert [w.level for w in warnings(sections("Терапија: амоксицилин 500 mg."), allergy)] == ["danger"]

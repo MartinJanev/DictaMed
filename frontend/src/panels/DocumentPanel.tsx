@@ -15,6 +15,7 @@ interface DocumentResult {
   text: string;
   engine: string;
   sections: Section[];
+  patient_match: boolean | null; // the report's patient named in the document; null: cannot tell
 }
 
 interface Warning {
@@ -38,10 +39,10 @@ const ENGINES = [
 
 interface Props {
   report: Report | null;
-  onText?: (text: string) => void; // no dictation yet: the masked document text becomes the source of the report
+  patient?: string; // compared with the raw document on the server; the document's own name never comes back
 }
 
-export default function DocumentPanel({ report, onText }: Props) {
+export default function DocumentPanel({ report, patient = "" }: Props) {
   const [doc, setDoc] = useState<DocumentResult | null>(null);
   const [engine, setEngine] = useState<string>(ENGINES[0][0]);
   const [warnings, setWarnings] = useState<Warning[]>([]);
@@ -56,13 +57,12 @@ export default function DocumentPanel({ report, onText }: Props) {
     const form = new FormData();
     form.append("file", file);
     form.append("engine", engine);
+    form.append("patient", patient); // ponytail: checked at upload; a name typed later needs a re-upload
     try {
       const r = await fetch("/document", { method: "POST", body: form });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.detail ?? `HTTP ${r.status}`);
       setDoc(body as DocumentResult);
-      // /report refuses text that already holds mask tags, so they become a neutral word (identifiers stay gone).
-      if (!report && onText && body.text?.trim()) onText(body.text.replace(/\[[A-Z]+_\d+\]/g, "(скриено)"));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -93,8 +93,8 @@ export default function DocumentPanel({ report, onText }: Props) {
       </header>
       <div className="dm-panel-body">
       <p className="dm-hint">
-        Отпусна листа, упат или наод (слика или PDF). Без диктат, извештајот се прави од документот; со диктат,
-        документот само се споредува со него. Личните податоци се маскираат.
+        Отпусна листа, упат или наод (слика или PDF). Документот само се споредува со диктатот и предупредува;
+        не го пополнува извештајот. Личните податоци се маскираат.
       </p>
       <div className="dm-doc-actions">
         <label className={"dm-btn dm-btn-primary" + (busy ? " dm-disabled" : "")}>
@@ -125,6 +125,11 @@ export default function DocumentPanel({ report, onText }: Props) {
 
       {doc && (
         <>
+          {doc.patient_match === false && (
+            <div className="dm-doc-warning danger" role="alert">
+              ⚠ Пациентот „{patient}“ не е именуван во документот. Проверете дали документот е за овој пациент.
+            </div>
+          )}
           {warnings.map((w, i) => (
             <div key={i} className={"dm-doc-warning" + (w.level === "danger" ? " danger" : "")}>
               {w.level === "danger" ? "⚠ " : ""}

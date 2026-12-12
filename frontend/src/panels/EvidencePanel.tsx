@@ -39,6 +39,9 @@ interface Props {
   patient?: string; // header of the DOCX
   doctorProfile?: string; // 2.4: the chosen demo profile; without it the doctor types a name
   onSelect?: (span: [number, number] | null) => void; // 3.3: click a fact -> App marks its evidence in the transcript
+  reportSource?: string; // live / cached / rules: who drafted the report; printed in the DOCX
+  role?: string | null; // general / specialist: the server re-checks what the role needs
+  verifying?: boolean; // /verify in flight: the facts on screen belong to the previous report
 }
 
 const show = (v: Fact["value"]) =>
@@ -46,6 +49,7 @@ const show = (v: Fact["value"]) =>
 
 export default function EvidencePanel({
   transcript, report, facts, transcriptSource = "live", injectError, onInjectError, patient = "", doctorProfile, onSelect,
+  reportSource, role = null, verifying = false,
 }: Props) {
   // Fill-in-the-blanks with demo defaults, so the export works at once; the doctor overwrites any blank.
   const now = new Date();
@@ -68,11 +72,12 @@ export default function EvidencePanel({
   const [reportId, setReportId] = useState("");
   const [error, setError] = useState("");
 
+  // An edit invalidates every confirmation at once, not only when the new facts arrive.
   useEffect(() => {
     setAcknowledged([]);
     setSha("");
     setReportId("");
-  }, [facts]);
+  }, [facts, report]);
   const signer = doctorProfile ?? doctor;
 
   // Whole-report status, derived from the facts: says "matches the dictation", never "medically correct".
@@ -94,7 +99,7 @@ export default function EvidencePanel({
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged }),
+      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged, report_source: reportSource ?? null, role }),
     });
     if (!r.ok) {
       const body = await r.text();
@@ -186,7 +191,7 @@ export default function EvidencePanel({
             </button>
           )}
           <button className="dm-btn dm-btn-primary dm-btn-block"
-                  disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
+                  disabled={!report || empty || !signer.trim() || pending > 0 || verifying || injectError} onClick={exportDocx}>
             Одобри и извези DOCX
           </button>
           {(() => {
@@ -196,6 +201,8 @@ export default function EvidencePanel({
               report && empty && "извештајот е празен",
               report && !signer.trim() && "внесете име на лекар",
               pending > 0 && `штиклирајте „Прегледав, потврдувам“ кај означените полиња (${pending})`,
+              verifying && "проверката е во тек",
+              injectError && "исклучете „Внеси грешка“ (симулацијата не се извезува)",
             ].filter(Boolean);
             return why.length > 0 && <p className="dm-pending">За извоз: {why.join("; ")}.</p>;
           })()}
