@@ -182,13 +182,15 @@ def check_entity(field, value, sents) -> Fact:
 
 
 def check_medication(i: int, med: dict, sents) -> list[Fact]:
-    """name: entity rule; dose: number + unit in the drug's sentence; frequency: every word there."""
+    """name: entity rule; dose: required (MISSING if absent), number + unit in the drug's sentence; frequency: every word there."""
     name = check_entity(f"medications[{i}].name", med["name"], sents)
     out = [name]
     ok = name.status == Status.SUPPORTED
     s = next((x for x in sents if (x[0], x[1]) == name.span), None) if ok else None  # the drug's sentence
 
-    if med.get("dose") is not None:
+    if med.get("dose") is None:  # every drug needs a dose, even when the transcript has none (DM_006)
+        out.append(fact(f"medications[{i}].dose", None, Status.MISSING, s, "секој лек мора да има доза"))
+    else:
         field, unit = f"medications[{i}].dose", (med.get("unit") or "").lower()
         doses = [(num(n), u) for n, u in DOSE.findall(s[3])] if s else []
         if not s:

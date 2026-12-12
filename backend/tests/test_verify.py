@@ -134,6 +134,14 @@ def test_medication_frequency_mismatch_needs_review():
     assert status(facts, "medications[0].frequency") == "REVIEW_REQUIRED"
 
 
+def test_medication_without_dose_missing():
+    # DM_006 case: no dose in the report and none in the transcript either, so comparing can't catch it.
+    facts = verify("Терапија амоксицилин.", therapy="амоксицилин", medications=[{"name": "амоксицилин"}])
+    assert status(facts, "medications[0].name") == "SUPPORTED"
+    f = facts["medications[0].dose"]
+    assert (f["value"], f["status"], f["evidence"]) == (None, "MISSING", "Терапија амоксицилин")
+
+
 def test_dictated_drug_not_reported_missing():
     assert status(verify(AMOX), "medications") == "MISSING"
 
