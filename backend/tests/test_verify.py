@@ -346,3 +346,15 @@ def test_dictated_symptom_left_out_is_missing():  # Marija's case: "Има ка�
 
 def test_empty_report_is_never_exported():
     assert export_report("Добар ден.", {}).status_code == 409
+
+
+def test_question_is_never_evidence():  # a check-up conversation: the question is not the answer
+    assert status(verify("Дали имате температура?", fever=True), "fever") != "SUPPORTED"
+    assert status(verify("Дали имате температура? Нема температура.", fever=False), "fever") == "SUPPORTED"
+    assert status(verify("Дали ве боли главата?", symptoms=["главоболка"]), "symptoms[0]") != "SUPPORTED"
+    assert status(verify("Дали е сатурацијата 96 проценти?", spo2=96), "spo2") != "SUPPORTED"
+    assert status(verify("Дали имате температура.", fever=True), "fever") != "SUPPORTED"  # Whisper dropped the „?“
+
+
+def test_question_still_marks_a_topic_as_missing():  # „Дали имате алергии? Да, на пеницилин.“ + no allergies
+    assert status(verify("Дали имате алергии? Да, на пеницилин."), "allergies") == "MISSING"

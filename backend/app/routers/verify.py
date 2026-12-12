@@ -114,6 +114,12 @@ def sentences(transcript: str) -> list[tuple[int, int, str, str]]:
     return out
 
 
+def question(transcript: str, s) -> bool:
+    """„Дали имате температура?“: a question is never evidence (only its answer is). Whisper may drop the „?“,
+    so a sentence starting with „дали“ counts too. ponytail: no question -> answer pairing (conversation mode)."""
+    return transcript[s[1]:].lstrip().startswith("?") or bool(re.match(r"дали\b", s[3]))
+
+
 def find(sents, pattern):
     return next((s for s in sents if re.search(pattern, s[3])), None)
 
@@ -338,10 +344,11 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
             injected = "fever"
 
     sents = sentences(transcript)
+    said = [s for s in sents if not question(transcript, s)]  # evidence; missing() still sees the questions
     facts = []
     for field, value in flatten({k: v for k, v in report.items() if k != "medications"}):
         rule = RULES.get(field.split("[")[0])
-        f = rule(field, value, sents) if rule else fact(field, value, Status.REVIEW_REQUIRED, reason="нема правило за ова поле")
+        f = rule(field, value, said) if rule else fact(field, value, Status.REVIEW_REQUIRED, reason="нема правило за ова поле")
         if field == injected:
             f.reason = f"симулирана грешка; {f.reason}"
         facts.append(f)
@@ -349,7 +356,7 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
     if meds == []:
         facts.append(fact("medications", [], Status.REVIEW_REQUIRED, reason="нема правило за ова поле"))
     for i, med in enumerate(meds or []):
-        facts += check_medication(i, med, sents)
+        facts += check_medication(i, med, said)
     plausible(facts, report)
     return facts + missing(report, sents), injected is not None
 
