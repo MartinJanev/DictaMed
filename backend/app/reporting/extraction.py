@@ -17,12 +17,15 @@ SYSTEM_PROMPT = (
     + """
 Непознато или неспоменато поле е JSON null, никогаш "null", None, 0, false или празен текст.
 За symptoms, allergies, medications и recommendations користи [] само при изречно негирање на целата категорија.
+Ако нема збор за препораки, recommendations=null. Прашање не е исказ. „Од вчера“ за симптом значи duration_days=1.
 „Нема алергии“ дава allergies=[], „не зема лекови“ дава medications=[].
 Негирање на еден лек, алерген или симптом не значи дека ги нема сите. Не пренесувај негирани ставки во позитивна листа.
 fever е true при изречна треска или покачена температура, false при изречно отсуство, инаку null.
 „Има главоболка и температура“ дава symptoms=["главоболка"] и fever=true. „Нема температура“ дава fever=false.
 Само мерење во степени не го одредува fever. temperature_c е број. spo2 е цел процент, pulse_bpm е цел број удари во минута.
 За притисок внеси bp_systolic и bp_diastolic. duration_days е траење на симптомите, follow_up_days е рок за контрола.
+За рокот за контрола користи 7 дена за недела и приближно 30 дена за месец. „Контрола за 6 недели“ дава follow_up_days=42.
+„Температура 37,2“ дава temperature_c=37.2 и fever=null. „Температура 39,4 дена“ е двосмислено и не докажува мерење.
 За секој лек што се зема или е наведен во терапија, внеси еден објект во medications со точно name, dose, unit, frequency. Без стрингови наместо објекти.
 Пример „Терапија бисопролол 5 mg“ дава medications=[{"name":"бисопролол","dose":5,"unit":"mg","frequency":null}] и therapy="бисопролол 5 mg".
 „Зема метформин“ дава medications=[{"name":"метформин","dose":null,"unit":null,"frequency":null}], therapy=null.
@@ -30,7 +33,12 @@ name е само називот. dose е позитивен број. unit е mg
 frequency е дословната фреквенција или null. Не пренесувај доза или фреквенција од друг лек. Алергенот не е земен лек.
 Препиши ја експлицитната дијагноза и терапија без воведната ознака или завршна точка. Никогаш не ги претпоставувај.
 recommendations е листа од дословни препораки. Не измислувај совет. Не враќај лични податоци или замени во загради.
-Пиши на македонска кирилица освен единиците. Не копирај вредности од примерите."""
+Имињата на лековите и дијагнозите напиши ги на македонска кирилица и кога се диктирани на латиница.
+„Зема bisoprolol 5 mg“ дава name="бисопролол". „Дијагноза bronchitis“ дава diagnosis="бронхитис".
+Не пренесувај ознаки како [PERSON_1] во ниедно поле, ни во име на лек. Ако е маскирано името, изостави ја ставката.
+Задржи го зборот „сомнение“ кога е диктиран. „Дијагноза не е поставена“ значи diagnosis=null.
+Не погодувај непознат назив. Научно име на микроорганизам само по себе не е дијагноза.
+Задржи ги единиците и лабораториските кратенки. Не копирај вредности од примерите."""
 )
 REPAIR = "Поправи го JSON според шемата. Провери ги сите типови, единиците и негациите."
 
@@ -50,6 +58,16 @@ def normalize(text: str) -> str:
     ]:
         text = re.sub(r"\b" + pattern + r"\b", unit, text, flags=re.IGNORECASE)
     return re.sub(r"(?<=\d),(?=\d)", ".", text)
+
+
+_LATIN_NAME = re.compile(
+    r"\b(?:" + "|".join(map(re.escape, CONFIG["latin_names"])) + r")\b", re.IGNORECASE
+)
+
+
+def _clinical_names(text: str) -> str:
+    # Exact whole words only in the extraction copy. The original remains the verifier's evidence.
+    return _LATIN_NAME.sub(lambda m: CONFIG["latin_names"].get(m[0].lower(), m[0]), text)
 
 
 def _clean(text):
@@ -74,7 +92,7 @@ def _explicit(text, label):
         if m:
             value = m[1].strip()
             if "[" not in value and not re.match(
-                r"^(не\b|нема\b|без\b|сомне|можн|исклуч|непознат)", value
+                r"^(?:засега )?(не\b|нема\b|без\b|сомне|можн|исклуч|непознат)", value
             ):
                 values.append(value)
     return _one(values)
@@ -122,8 +140,30 @@ def _medications(clause, continuation):
     return result
 
 
+_DENIALS = {
+    "symptoms": r"\b(?:нема|без|негира|не пријавува) симптоми\b(?! (?:на|за)\b)",
+    "allergies": r"\b(?:нема|негира|без|не пријавува) (?:познати )?алергии\b(?! (?:на|кон)\b)",
+    "medications": r"\b(?:не зема|не прима|не користи|без|нема|негира земање(?: на)?) (?:никакви )?(?:лекови|медикаменти)\b(?! за\b)",
+    "recommendations": r"\b(?:нема|без) препораки\b(?! за\b)",
+}
+_NO_FEVER = (
+    r"\b(?:афебрил[ае]н?|афебрилна|sine febre|сине фебре|нормална температура|"
+    r"(?:без|нема|негира|не пријавува|не е покачена)(?: \w+ и)? "
+    r"(?:(?:покачена|висока|зголемена) )?(?:температура|треска))\b"
+)
+
+
+def _statements(text: str) -> str:
+    # Do not convert a question into a denial, including one that spans a comma.
+    return ". ".join(
+        part
+        for part in re.split(r"(?<=[!?;\n])|(?<!\d)\.|\.(?!\d)", text.casefold())
+        if "?" not in part and not re.search(r"\bдали\b", part)
+    )
+
+
 def rules(transcript: str) -> Draft:
-    text = _clean(transcript)
+    text = _clinical_names(_clean(_statements(transcript)))
     parts = re.split(r"((?<!\d)[.!?;,\n]|[.!?;,\n](?!\d)|\b(?:но|туку|меѓутоа)\b)", text)
     symptoms, days, oxygen, fever, allergies, temps, pulses, pressures, meds, follow = (
         [] for _ in range(10)
@@ -168,12 +208,18 @@ def rules(transcript: str) -> Draft:
                 oxygen.append(int(m[1]))
         for m in captures(r"пулс(?:от)?", r"(\d{1,3})(?![\d./])(?!\s*(?:mg|ml|%|°|mmhg))"):
             pulses.append(int(m[1]))
-        for m in captures(r"температура(?:та)?", r"(\d{1,3}(?:\.\d+)?)\s*(?:степен|°)"):
+        # Accept a bare measurement at the end of a clause, never a duration or a dose.
+        for m in captures(r"температура(?:та)?", r"(\d{1,3}(?:\.\d+)?)\s*(?:степен|°|$)"):
             temps.append(float(m[1]))
         for m in captures(r"(?:крвен )?притисок(?:от)?", r"(\d{2,3})\s*(?:/|на)\s*(\d{2,3})(?!\d)"):
             pressures.append((int(m[1]), int(m[2])))
-        for m in captures("контрола", r"(?:за )?(\d{1,5})\s+ден"):
-            follow.append(int(m[1]))
+        for m in captures(
+            "контрола",
+            r"(?:со [a-zа-шѓќѕјљњџ0-9]+ )?(?:за )?(\d{1,5})\s+(ден(?:а|ови)?|недел[аи]|месец(?:и)?)\b",
+        ):
+            # Match the team's day convention for evaluation. Keep exact wording in the evidence.
+            factor = 7 if m[2].startswith("недел") else 30 if m[2].startswith("месец") else 1
+            follow.append(int(m[1]) * factor)
         m = re.search(r"\b(?:(?:покачена|зголемена|висока) )?температура\b|\bтреска\b", clause)
         if m:
             if _negated(clause[: m.start()]) or "нормална температура" in clause:
@@ -195,7 +241,7 @@ def rules(transcript: str) -> Draft:
     return Draft(
         symptoms=_list(
             list(dict.fromkeys(symptoms)),
-            re.search(r"\b(?:нема|без|негира|не пријавува) симптоми\b", stated),
+            re.search(_DENIALS["symptoms"], stated),
         ),
         duration_days=_one(days),
         fever=_one(fever),
@@ -204,23 +250,11 @@ def rules(transcript: str) -> Draft:
         pulse_bpm=_one(pulses),
         bp_systolic=bp[0] if bp else None,
         bp_diastolic=bp[1] if bp else None,
-        allergies=_list(
-            list(dict.fromkeys(allergies)),
-            re.search(
-                r"\b(?:нема|негира|без|не пријавува) (?:познати )?алергии\b(?! (?:на|кон)\b)",
-                stated,
-            ),
-        ),
-        medications=_list(
-            meds,
-            re.search(
-                r"\b(?:не зема|не прима|не користи|без|нема|негира земање(?: на)?) (?:никакви )?(?:лекови|медикаменти)\b",
-                stated,
-            ),
-        ),
+        allergies=_list(list(dict.fromkeys(allergies)), re.search(_DENIALS["allergies"], stated)),
+        medications=_list(meds, re.search(_DENIALS["medications"], stated)),
         recommendations=_list(
             [recommendation] if recommendation else [],
-            re.search(r"\b(?:нема|без) препораки\b", stated),
+            re.search(_DENIALS["recommendations"], stated),
         ),
         follow_up_days=_one(follow),
         diagnosis=_explicit(text, "дијагноза"),
@@ -228,7 +262,23 @@ def rules(transcript: str) -> Draft:
     )
 
 
+_MASK = re.compile(r"[\[\]]|\b(?:PERSON|EMAIL|ID|DATE|PHONE|ADDRESS|ORG|LOC|ENTITY)_\d+\b", re.IGNORECASE)
+
+
+def _check_strings(value):
+    if isinstance(value, str):
+        if _MASK.search(value):
+            raise ValueError("Маскирана ознака во нацртот.")
+    elif isinstance(value, dict):
+        for item in value.values():
+            _check_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            _check_strings(item)
+
+
 def validate_draft(raw: str, transcript: str) -> Draft:
+    """Validate the transport and unknown/negative convention. Only /verify judges evidence."""
     fence = re.fullmatch(
         r"\s*\x60{3}(?:json)?\s*(.*?)\s*\x60{3}\s*", raw, flags=re.IGNORECASE | re.DOTALL
     )
@@ -239,44 +289,20 @@ def validate_draft(raw: str, transcript: str) -> Draft:
         return dict(pairs)
 
     draft = Draft.model_validate(json.loads(fence[1] if fence else raw, object_pairs_hook=unique))
-    anchors = rules(transcript)
+    _check_strings(draft.model_dump())
+    # A default empty array is not an assertion of absence. Never fill a missing
+    # positive value from rules() or discard another field over a disagreement.
+    statements = _statements(transcript)
+    for field, pattern in _DENIALS.items():
+        if getattr(draft, field) == [] and not re.search(pattern, statements):
+            setattr(draft, field, None)
+    if draft.fever is False and not re.search(_NO_FEVER, statements):
+        draft.fever = None
+
+    for medication in draft.medications or []:
+        medication.name = _clinical_names(medication.name)
     for field in ("diagnosis", "therapy"):
         value = getattr(draft, field)
-        if (_clean(value) if value else None) != getattr(anchors, field):
-            raise ValueError("Недостига изречен доказ.")
         if value:
-            setattr(draft, field, value.removesuffix(".").strip())
-    for field in (
-        "duration_days",
-        "fever",
-        "temperature_c",
-        "spo2",
-        "pulse_bpm",
-        "bp_systolic",
-        "bp_diastolic",
-        "follow_up_days",
-        "medications",
-    ):
-        if getattr(draft, field) != getattr(anchors, field):
-            raise ValueError("Неусогласена вредност.")
-    text = re.sub(r"\[[^]]+\]", " ", _clean(transcript))
-    for field in ("symptoms", "allergies", "recommendations"):
-        values = getattr(draft, field)
-        expected = getattr(anchors, field)
-        if (values == []) != (expected == []):
-            raise ValueError("Неусогласена негација.")
-        terms = [_clean(item) for item in values or []]
-        if not set(expected or []).issubset(terms) or (
-            field in {"allergies", "recommendations"} and terms != (expected or [])
-        ):
-            raise ValueError("Непотполн ентитет.")
-        for term in terms:
-            match = re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text)
-            if (
-                not term
-                or "[" in term
-                or not match
-                or _negated(re.split(r"[.!?,;]", text[: match.start()])[-1])
-            ):
-                raise ValueError("Неподдржан ентитет.")
+            setattr(draft, field, _clinical_names(value))
     return draft

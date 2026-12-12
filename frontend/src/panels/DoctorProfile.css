@@ -1,0 +1,21 @@
+.dm-profile {
+  grid-column: 1 / -1;
+  padding: 18px 22px;
+  color: #173950;
+  background: white;
+  border: 1px solid #ccdae3;
+  border-radius: 16px;
+  font: 14px/1.45 system-ui, sans-serif;
+}
+.dm-profile-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dm-profile-top strong { font-size: 17px; }
+.dm-profile-top small { color: #486478; display: block; font-size: 13px; }
+.dm-profile-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #e1f3ee; color: #065950; }
+.dm-profile-mark svg { width: 24px; height: 24px; }
+.dm-profile-demo { color: #764808; background: #fff3d5; padding: 5px 12px; border-radius: 18px; margin-inline-start: auto; }
+.dm-profile-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(225px,100%),1fr)); margin-top: 14px; }
+.dm-profile-fields label { display: grid; gap: 5px; font-weight: 600; min-width: 0; }
+.dm-profile-fields select { font: inherit; font-weight: 400; color: inherit; background: #f7fafc; border: 1px solid #b5cbd7; padding: 10px; border-radius: 8px; width: 100%; min-width: 0; }
+.dm-profile-fields select:focus-visible { outline: 2px solid #086e65; outline-offset: 2px; }
+.dm-signoff { overflow-wrap: anywhere; white-space: pre-line; font: 14px/1.6 system-ui, sans-serif; color: #294d5b; }
+@media (max-width: 540px) { .dm-profile-demo { margin: 0; } }

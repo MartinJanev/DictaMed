@@ -252,13 +252,10 @@ def test_failure_after_masking_returns_labelled_rules(gateway):
 @pytest.mark.parametrize(
     "bad",
     [
-        None,
-        [],
         ["бисопролол"],
         [{"name": "бисопролол"}],
         [{"name": "бисопролол", "dose": "5", "unit": "mg", "frequency": None}],
         [{"name": "бисопролол", "dose": 5, "unit": None, "frequency": None}],
-        [{"name": "бисопролол", "dose": 5, "unit": "ml", "frequency": None}],
         [{"name": "бисопролол", "dose": 5, "unit": "mg", "frequency": None, "extra": "private"}],
     ],
 )
@@ -298,11 +295,11 @@ def test_coordinated_denials_and_measurement():
     assert rules("Има температура два дена.").fever is True
 
 
-def test_reject_placeholder_and_unprompted_advice():
+def test_reject_placeholder_including_unbracketed_tag():
     with pytest.raises(ValueError):
         validate_draft(json.dumps({**EMPTY, "symptoms": ["PERSON_1"]}), "Пациент [PERSON_1].")
     with pytest.raises(ValueError):
-        validate_draft(json.dumps({**EMPTY, "recommendations": ["одмор"]}), "Бара одмор.")
+        validate_draft(json.dumps({**EMPTY, "recommendations": ["одмор [LOC_1]"]}), "Бара одмор.")
 
 
 def test_normalize_and_separate_numeric_evidence():
@@ -323,13 +320,6 @@ def test_normalize_and_separate_numeric_evidence():
 @pytest.mark.parametrize(
     "change",
     [
-        {"allergies": []},
-        {"medications": []},
-        {"symptoms": ["кашлица"]},
-        {"fever": False},
-        {"diagnosis": "измислена"},
-        {"therapy": "измислена"},
-        {"spo2": 96},
         {"pulse_bpm": True},
         {"extra": None},
         {"spo2": 101},
@@ -337,7 +327,7 @@ def test_normalize_and_separate_numeric_evidence():
         {"medications": ["аспирин"]},
     ],
 )
-def test_unfounded_or_invalid_model_output(change):
+def test_invalid_model_output(change):
     with pytest.raises(ValueError):
         validate_draft(json.dumps({**EMPTY, **change}), "Негира кашлица.")
 
@@ -347,6 +337,16 @@ def test_no_missing_or_duplicate_keys():
         validate_draft("{}", "Има симптом.")
     with pytest.raises(ValueError):
         validate_draft('{"fever":true,' + json.dumps(EMPTY)[1:], "Текст.")
+
+
+def test_masked_drug_is_not_a_live_result_or_replayed_to_qwen(gateway):
+    medication = {"name": "[PERSON_2]", "dose": 40, "unit": "mg", "frequency": None}
+    unsafe = {**EMPTY, "medications": [medication]}
+    calls = gateway({"entities": []}, unsafe, unsafe)
+    result = request("Пулс 71.").json()
+    assert len(calls) == 3 and result["source"] == "rules"
+    assert result["report"]["pulse_bpm"] == 71
+    assert "PERSON_2" not in str(calls[-1]) + str(result)
 
 
 def test_edit_rechecks_original_transcript_and_cached_export():
@@ -370,3 +370,52 @@ def test_edit_rechecks_original_transcript_and_cached_export():
             assert any(
                 "Извор: кеширан пример" in p.text for p in Document(BytesIO(doc.content)).paragraphs
             )
+
+
+def test_draft_with_unrecognised_details_survives_without_retry(gateway, monkeypatch):
+    text = "Контрола за 1 месец. Терапија нитрофурантоин 100 mg два пати дневно."
+    med = {"name": "нитрофурантоин", "dose": 100, "unit": "mg", "frequency": "два пати дневно"}
+    raw = {
+        **EMPTY,
+        "follow_up_days": 30,
+        "medications": [med],
+        "therapy": "нитрофурантоин 100 mg",
+        "recommendations": [],
+    }
+    calls = gateway({"entities": []}, raw)
+    monkeypatch.setattr(
+        "app.reporting.extraction.rules", lambda _: pytest.fail("unexpected rules()")
+    )
+    response = request(text)
+    assert len(calls) == 2
+    assert response.headers["x-report-source"] == "live"
+    assert response.json() == {
+        "report": {**raw, "recommendations": None},
+        "source": "live",
+        "injected_error": False,
+    }
+
+
+@pytest.mark.parametrize(
+    "text,change,field",
+    [
+        ("Сатурација 96%.", {"spo2": 98}, "spo2"),
+        ("Негира кашлица.", {"symptoms": ["кашлица"]}, "symptoms[0]"),
+        ("Пулс 75.", {"diagnosis": "измислена", "pulse_bpm": 75}, "diagnosis"),
+        ("Пулс 75.", {"therapy": "измислена", "pulse_bpm": 75}, "therapy"),
+        (
+            "Терапија бисопролол 5 mg.",
+            {"medications": [{"name": "бисопролол", "dose": 5, "unit": "ml", "frequency": None}]},
+            "medications[0].dose",
+        ),
+    ],
+)
+def test_disagreement_reaches_verify_and_blocks_export(gateway, text, change, field):
+    draft = {**EMPTY, **change}
+    calls = gateway({"entities": []}, draft)
+    response = request(text).json()
+    assert response["source"] == "live" and response["report"] == draft and len(calls) == 2
+    body = {"transcript": text, "report": response["report"]}
+    facts = client.post("/verify", json=body).json()["facts"]
+    assert any(f["field"] == field and f["status"] != "SUPPORTED" for f in facts)
+    assert client.post("/export", json={**body, "facts": [], "doctor": "Демо"}).status_code == 409
