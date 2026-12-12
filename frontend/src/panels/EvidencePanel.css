@@ -5,21 +5,20 @@
 .dm-signer-fields label { display: grid; gap: 4px; font-size: 13px; }
 .dm-signer-fields label:nth-of-type(-n+2) { grid-column: 1 / -1; }
 
-/* The to-do list on top: what still blocks the export, one button per field. */
-.dm-todo { margin: 12px 0; padding: 12px 14px; border-radius: 8px; border-left: 6px solid #c4261c; background: #fbeae8; }
-.dm-todo.check { border-left-color: #e8a317; background: #fff4d6; }
-.dm-todo b { display: block; font-size: 16px; color: #8f1b13; }
-.dm-todo.check b { color: #7a4b00; }
-.dm-todo small { display: block; margin: 2px 0 8px; color: #212b32; font-weight: 600; }
+/* The to-do list on top: what still blocks the export, one button per field. Soft tints, dark text. */
+.dm-todo { margin: 12px 0; padding: 12px 14px; border-radius: 8px; border: 1px solid #f1d9d6; border-left: 4px solid #dc9a93;
+  background: #fdf8f7; }
+.dm-todo.check { border-color: #f3e5bf; border-left-color: #e3c06a; background: #fffcf4; }
+.dm-todo b { display: block; font-size: 15px; color: #8a3a33; }
+.dm-todo.check b { color: #6e5312; }
+.dm-todo small { display: block; margin: 2px 0 8px; color: #4c6272; font-weight: 600; }
 .dm-todo-items { display: flex; flex-wrap: wrap; gap: 6px; }
-.dm-todo-item { border: 0; border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 700; cursor: pointer; }
-.dm-todo-item.fill, .dm-todo-item.fix { background: #c4261c; color: #fff; }
-.dm-todo-item.check { background: #fff; color: #7a4b00; border: 1px solid #e8a317; }
-.dm-todo-item:hover { filter: brightness(1.08); text-decoration: underline; }
+.dm-todo-item { border: 1px solid; border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 600; cursor: pointer;
+  background: #fff; }
+.dm-todo-item.fill, .dm-todo-item.fix { color: #a33a32; border-color: #e8bdb8; }
+.dm-todo-item.check { color: #7a5a10; border-color: #ecd49a; }
+.dm-todo-item:hover { background: #fdf3f2; text-decoration: underline; }
+.dm-todo-item.check:hover { background: #fffaf0; }
 .dm-todo-item:focus-visible { outline: 3px solid #005eb8; outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .dm-todo { animation: dm-todo-in .6s ease-out; }  /* re-runs when the count changes (key) */
-  @keyframes dm-todo-in { 0% { box-shadow: 0 0 0 0 rgba(196, 38, 28, .45); } 100% { box-shadow: 0 0 0 10px rgba(196, 38, 28, 0); } }
-}
-/* Cards that block the export stand apart from the green ones. */
-.dm-fact.st-CONTRADICTED, .dm-fact.st-MISSING { border-left-width: 6px; background: #fdf3f2; }
+/* Cards that block the export stand apart from the green ones, quietly. */
+.dm-fact.st-CONTRADICTED, .dm-fact.st-MISSING { background: #fffafa; }

@@ -56,25 +56,26 @@
 .dm-with-clear { display: flex; align-items: flex-start; gap: 4px; }
 .dm-with-clear > input, .dm-with-clear > textarea { flex: 1; min-width: 0; }
 
-/* What the check still needs, on the field itself: red = fill in / fix (export blocked), amber = check and tick. */
-.dm-report .dm-need { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px;
-  font-weight: 700; letter-spacing: .2px; vertical-align: middle; white-space: nowrap; }
-.dm-report .dm-need.fill, .dm-report .dm-need.fix { background: #c4261c; color: #fff; }
-.dm-report .dm-need.check { background: #fff4d6; color: #7a4b00; border: 1px solid #e8a317; }
+/* What the check still needs, on the field itself: soft red = fill in / fix (export blocked), soft amber = check.
+   Pale tints and thin borders: visible at a glance, calm to work next to. The tag text carries the meaning. */
+.dm-report .dm-need { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: 11px;
+  font-weight: 600; vertical-align: middle; white-space: nowrap; border: 1px solid; }
+.dm-report .dm-need.fill, .dm-report .dm-need.fix { background: #fdf3f2; color: #a33a32; border-color: #efcfcb; }
+.dm-report .dm-need.check { background: #fffaf0; color: #7a5a10; border-color: #f1dfae; }
 .dm-report [data-need=fill] > input, .dm-report [data-need=fix] > input,
 .dm-report [data-need=fill] .dm-unit input, .dm-report [data-need=fix] .dm-unit input,
 .dm-report [data-need=fill] .dm-with-clear > *:first-child, .dm-report [data-need=fix] .dm-with-clear > *:first-child,
 .dm-report .dm-list[data-need=fill] input:not([type=checkbox]), .dm-report .dm-list[data-need=fix] input:not([type=checkbox]) {
-  border: 2px solid #c4261c; background: #fbeae8; }
+  border-color: #e2aaa4; background: #fffafa; }
 .dm-report [data-need=check] > input, .dm-report [data-need=check] .dm-unit input,
 .dm-report [data-need=check] .dm-with-clear > *:first-child, .dm-report .dm-list[data-need=check] input:not([type=checkbox]) {
-  border: 2px solid #e8a317; background: #fffaf0; }
-.dm-report fieldset[data-need=fill], .dm-report fieldset[data-need=fix] { border: 2px solid #c4261c; background: #fffafa; }
-.dm-report .dm-fever[data-need=fill], .dm-report .dm-fever[data-need=fix] { outline: 2px solid #c4261c; border-radius: 6px; padding: 2px 6px; }
-.dm-report .dm-fever[data-need=check] { outline: 2px solid #e8a317; border-radius: 6px; padding: 2px 6px; }
+  border-color: #ecd49a; background: #fffdf7; }
+.dm-report fieldset[data-need=fill], .dm-report fieldset[data-need=fix] { border-color: #efcfcb; }
+.dm-report .dm-fever[data-need=fill], .dm-report .dm-fever[data-need=fix] { outline: 1px solid #e2aaa4; border-radius: 6px; padding: 2px 6px; }
+.dm-report .dm-fever[data-need=check] { outline: 1px solid #ecd49a; border-radius: 6px; padding: 2px 6px; }
 .dm-report [data-need=fill] input:focus, .dm-report [data-need=fix] input:focus, .dm-report [data-need=fix] textarea:focus,
-.dm-report [data-need=fill] textarea:focus { border-color: #c4261c; box-shadow: 0 0 0 3px #f6c9c4; }
+.dm-report [data-need=fill] textarea:focus { border-color: #c9766e; box-shadow: 0 0 0 3px #f9e6e4; }
 /* Header: how many fields still need the doctor. */
-.dm-report .dm-attention { margin-left: 10px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-.dm-report .dm-attention.fix { background: #c4261c; color: #fff; }
-.dm-report .dm-attention.check { background: #fff4d6; color: #7a4b00; border: 1px solid #e8a317; }
+.dm-report .dm-attention { margin-left: 10px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid; }
+.dm-report .dm-attention.fix { background: #fdf3f2; color: #a33a32; border-color: #efcfcb; }
+.dm-report .dm-attention.check { background: #fffaf0; color: #7a5a10; border-color: #f1dfae; }
