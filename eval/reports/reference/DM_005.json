@@ -1,0 +1,54 @@
+{
+ "source": "rules",
+ "why": "ValueError: Неусогласена вредност.",
+ "report": {
+  "symptoms": [
+   "главоболка"
+  ],
+  "duration_days": null,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": 78,
+  "bp_systolic": 165,
+  "bp_diastolic": 100,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "амлодипин",
+    "dose": 5.0,
+    "unit": "mg",
+    "frequency": "еднаш дневно"
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": "артериска хипертензија",
+  "therapy": "амлодипин 5 mg еднаш дневно"
+ },
+ "qwen": {
+  "symptoms": [
+   "главоболка"
+  ],
+  "duration_days": null,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": 78,
+  "bp_systolic": 165,
+  "bp_diastolic": 100,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "амлодипин",
+    "dose": 5.0,
+    "unit": "mg",
+    "frequency": "еднаш дневно"
+   }
+  ],
+  "recommendations": [],
+  "follow_up_days": 30,
+  "diagnosis": "артериска хипертензија",
+  "therapy": "амлодипин 5 mg еднаш дневно"
+ }
+}

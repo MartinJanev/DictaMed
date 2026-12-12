@@ -280,6 +280,8 @@ def check_medication(i: int, med: dict, sents) -> list[Fact]:
     name = check_entity(f"medications[{i}].name", med["name"], sents)
     out = [name]
     ok = name.status == Status.SUPPORTED
+    if ok and (sus := suspect_drug(med["name"])):  # Qwen copies Whisper's "цевтриаксон": it matches the transcript
+        name.status, name.reason = Status.REVIEW_REQUIRED, f"„{sus[0]}“ не е познат лек, можна грешка при препознавање: „{sus[1]}“?"
     s = next((x for x in sents if (x[0], x[1]) == name.span), None) if ok else None  # the drug's sentence
 
     if med.get("dose") is None:  # every drug needs a dose, even when the transcript has none (DM_006)

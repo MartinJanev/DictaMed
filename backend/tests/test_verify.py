@@ -392,3 +392,9 @@ def test_latin_terms_are_understood():  # L2/L3: eval/latin/, scripts.latin_eval
 def test_no_drug_allergies_is_no_allergies():
     assert status(verify("Без алергии на лекови.", allergies=[]), "allergies") == "SUPPORTED"
     assert status(verify("Нема алергија на пеницилин.", allergies=[]), "allergies") == "REVIEW_REQUIRED"
+
+
+def test_misheard_drug_name_needs_review():  # Whisper "цевтриаксон", copied by Qwen, matches the transcript
+    t = "Терапија цевтриаксон 2 грама интравенски."
+    facts = verify(t, medications=[{"name": "цевтриаксон", "dose": 2, "unit": "g"}])
+    assert status(facts, "medications[0].name") == "REVIEW_REQUIRED" and "цефтриаксон" in facts["medications[0].name"]["reason"]

@@ -1,0 +1,55 @@
+{
+ "source": "rules",
+ "why": "ValueError: Недостига изречен доказ.",
+ "report": {
+  "symptoms": null,
+  "duration_days": null,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "варфарин",
+    "dose": null,
+    "unit": null,
+    "frequency": null
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": null,
+  "therapy": null
+ },
+ "qwen": {
+  "symptoms": [
+   "болка во горниот дел на стомакот",
+   "црни столици"
+  ],
+  "duration_days": 2,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "варфарин",
+    "dose": null,
+    "unit": null,
+    "frequency": "редовно"
+   }
+  ],
+  "recommendations": [
+   "итно гастроскопје"
+  ],
+  "follow_up_days": null,
+  "diagnosis": "крварење од горниот гастроинтестинален тракт",
+  "therapy": null
+ }
+}
