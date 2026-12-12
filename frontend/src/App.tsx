@@ -7,7 +7,7 @@ import { loadReport, type ReportOrigin } from "./panels/ReportSource";
 import EvidencePanel from "./panels/EvidencePanel";
 import DocumentPanel from "./panels/DocumentPanel";
 import DoctorProfile from "./panels/DoctorProfile";
-import { approvalLine, assignment, doctors } from "./doctors";
+import { approvalLine, type Assignment } from "./doctors";
 
 export default function App() {
   const [transcript, setTranscript] = useState("");
@@ -18,7 +18,7 @@ export default function App() {
   const [injectError, setInjectError] = useState(false);
   const [selected, setSelected] = useState<[number, number] | null>(null); // clicked fact's evidence span
   const [error, setError] = useState("");
-  const [profile, setProfile] = useState(() => assignment(doctors[0])); // 2.4: demo profile, not authentication
+  const [profile, setProfile] = useState<Assignment | null>(null); // 2.4: demo profile, none until the doctor picks one
 
   async function onTranscript(t: string, source: TranscriptSource = "live") {
     setTranscript(t);
@@ -66,7 +66,7 @@ export default function App() {
           injectError={injectError}
           onInjectError={setInjectError}
           onSelect={setSelected}
-          doctorProfile={approvalLine(profile)}
+          doctorProfile={profile ? approvalLine(profile) || undefined : undefined}
         />
       </div>
     </main>

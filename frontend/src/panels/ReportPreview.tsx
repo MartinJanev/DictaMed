@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Report, Sample } from "../api";
-import { approvalLine, assignment, doctors } from "../doctors";
+import { approvalLine, type Assignment } from "../doctors";
 import DoctorProfile from "./DoctorProfile";
 import PreviewApproval from "./PreviewApproval";
 import ReportPanel from "./ReportPanel";
@@ -16,8 +16,8 @@ function ReportPreview() {
   const [source, setSource] = useState<ReportOrigin>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [profile, setProfile] = useState(() => assignment(doctors[0]));
-  const doctor = approvalLine(profile);
+  const [profile, setProfile] = useState<Assignment | null>(null);
+  const doctor = profile ? approvalLine(profile) : "";
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
