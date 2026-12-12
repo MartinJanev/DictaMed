@@ -12,6 +12,8 @@ interface Props {
   transcript?: string;
   source?: ReportOrigin;
   onChange: (report: Report) => void;
+  patient?: string; // name at the top of the report: from the dictation, or typed by the doctor
+  onPatient?: (name: string) => void;
 }
 
 const numbers = [
@@ -89,7 +91,7 @@ function Medicines({ value, change }: {
   </fieldset>;
 }
 
-export default function ReportPanel({ report, source, transcript, onChange }: Props) {
+export default function ReportPanel({ report, source, transcript, onChange, patient = "", onPatient }: Props) {
   if (!report) return <section className="dm-panel dm-report">
     <header className="dm-panel-head"><span className="dm-step">2</span><h2>Извештај</h2></header>
     <div className="dm-panel-body">
@@ -101,6 +103,13 @@ export default function ReportPanel({ report, source, transcript, onChange }: Pr
     <header className="dm-panel-head"><span className="dm-step">2</span><h2>Извештај</h2>
       <span className="dm-head-right"><ReportSource source={source} /></span></header>
     <div className="dm-panel-body">
+    <div className="dm-patient">
+      <label>Пациент
+        <input value={patient} maxLength={120} placeholder="Име и презиме на пациентот"
+          onChange={e => onPatient?.(e.target.value)} />
+      </label>
+      <small>{patient && transcript?.includes(patient) ? "Од диктатот, проверете" : patient ? "Внесено рачно" : "Не е кажано во диктатот, внесете рачно"}</small>
+    </div>
     {source === "rules" && <p className="dm-warning">Проверете ги имињата и дозите на лековите со диктатот.</p>}
     <p>Секоја промена повторно се проверува. Празно поле значи дека податокот не е споменат.</p>
     {transcript && <Terminology key={transcript} transcript={transcript} />}

@@ -7,6 +7,7 @@ import { loadReport, type ReportOrigin } from "./panels/ReportSource";
 import EvidencePanel from "./panels/EvidencePanel";
 import DoctorProfile from "./panels/DoctorProfile";
 import DocumentPanel from "./panels/DocumentPanel";
+import { patientName } from "./pii";
 import { approvalLine, doctors, type Assignment } from "./doctors";
 
 export default function App() {
@@ -21,7 +22,10 @@ export default function App() {
   // 2.4: demo profile, not authentication. Nothing preselected (multimodal): without it the doctor types name and appointment at export.
   const [profile, setProfile] = useState<Assignment | null>(null);
 
+  const [patient, setPatient] = useState(""); // shown at the top of the report; prefilled from the dictation
+
   async function onTranscript(t: string, source: TranscriptSource = "live") {
+    setPatient(patientName(t) ?? "");
     setTranscript(t);
     setTranscriptSource(source);
     setSelected(null);
@@ -80,8 +84,9 @@ export default function App() {
         <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
         <DocumentPanel report={report} onText={(t) => onTranscript(t, "live")} />
         <div className="dm-workspace">
-          <ReportPanel report={report} source={reportSource} transcript={transcript} onChange={setReport} />
+          <ReportPanel patient={patient} onPatient={setPatient} report={report} source={reportSource} transcript={transcript} onChange={setReport} />
           <EvidencePanel
+            patient={patient}
             transcript={transcript}
             report={report}
             facts={facts}

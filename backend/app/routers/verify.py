@@ -528,6 +528,8 @@ def export(body: ExportRequest):
 
     doc = Document()
     doc.add_heading("ДиктаМед Guard — медицински извештај", 0)
+    if body.patient and body.patient.strip():
+        doc.add_paragraph(f"Пациент: {body.patient.strip()}")
     doc.add_paragraph(f"Број на извештај: {report_id}\nОдобрил: {body.doctor}\n"
                       f"Одобрено: {now:%Y-%m-%d %H:%M} UTC (времето не е во SHA-256, податоците се)")
     if body.source == "injected":

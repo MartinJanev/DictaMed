@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { maskText, piiSpans } from "../src/pii.ts";
+import { maskText, patientName, piiSpans } from "../src/pii.ts";
 
 test("name, ЕМБГ (also split by Whisper) and phone are hidden; clinical numbers stay", () => {
   const t = "Пациентот Марко Петровски, Ембик 0101980450012, има болка во градите три дена. Сатурација 98% Терапија 5 милиграми.";
@@ -14,4 +14,10 @@ test("spans keep the original offsets", () => {
   const t = "Пациентката Ана Стојанова има главоболка.";
   const [[a, b]] = piiSpans(t);
   assert.equal(t.slice(a, b), "Ана Стојанова");
+});
+
+test("patient name from the dictation, or null", () => {
+  assert.equal(patientName("Пациентот Марко Петровски, Ембик 0101980450012, има болка."), "Марко Петровски");
+  assert.equal(patientName("Пациентката Ана Стојанова има главоболка."), "Ана Стојанова");
+  assert.equal(patientName("Пациентот има кашлица пет дена."), null);
 });

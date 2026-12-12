@@ -486,3 +486,24 @@ def test_docx_hides_patient_identifiers_in_transcript_and_evidence():
     text = "\n".join(p.text for p in doc.paragraphs) + "\n".join(
         cell.text for table in doc.tables for row in table.rows for cell in row.cells)
     assert "0101980450012" not in text and "Петровски" not in text and "болка во градите" in text
+
+
+def test_docx_has_the_patient_line_when_given():
+    from io import BytesIO
+
+    from docx import Document
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    c = TestClient(app)
+    t = "Пациентот има кашлица пет дена."
+    report = {**dict.fromkeys(Report.model_fields), "symptoms": ["кашлица"], "duration_days": 5}
+    facts = c.post("/verify", json={"transcript": t, "report": report}).json()["facts"]
+    body = {"transcript": t, "report": report, "facts": facts, "source": "live", "doctor": "Демо"}
+    with_name = c.post("/export", json={**body, "patient": "Марко Петровски"})
+    assert with_name.status_code == 200
+    assert any(p.text == "Пациент: Марко Петровски" for p in Document(BytesIO(with_name.content)).paragraphs)
+    without = c.post("/export", json=body)
+    assert without.status_code == 200
+    assert not any(p.text.startswith("Пациент:") for p in Document(BytesIO(without.content)).paragraphs)

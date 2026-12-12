@@ -24,6 +24,12 @@ export function piiSpans(text: string): [number, number][] {
   return merged;
 }
 
+/** The patient's name as dictated („Пациентот Марко Петровски…“), or null. */
+export function patientName(text: string): string | null {
+  for (const m of text.matchAll(NAME)) return m[1];
+  return null;
+}
+
 export const HIDDEN = "[скриено]";
 
 export function maskText(text: string): string {

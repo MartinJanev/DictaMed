@@ -36,6 +36,7 @@ interface Props {
   transcriptSource?: TranscriptSource; // "cached" -> DOCX says "Извор: кеширан пример"
   injectError: boolean;
   onInjectError: (v: boolean) => void;
+  patient?: string; // header of the DOCX
   doctorProfile?: string; // 2.4: the chosen demo profile; without it the doctor types a name
   onSelect?: (span: [number, number] | null) => void; // 3.3: click a fact -> App marks its evidence in the transcript
 }
@@ -44,7 +45,7 @@ const show = (v: Fact["value"]) =>
   Array.isArray(v) ? "изречно нема" : v === true ? "да" : v === false ? "не" : v == null ? "—" : String(v);
 
 export default function EvidencePanel({
-  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, doctorProfile, onSelect,
+  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, patient = "", doctorProfile, onSelect,
 }: Props) {
   // Fill-in-the-blanks with demo defaults, so the export works at once; the doctor overwrites any blank.
   const now = new Date();
@@ -93,7 +94,7 @@ export default function EvidencePanel({
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, acknowledged }),
+      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged }),
     });
     if (!r.ok) {
       const body = await r.text();

@@ -3,7 +3,7 @@
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Status(str, Enum):
@@ -81,3 +81,4 @@ class VerifyResponse(BaseModel):
 
 class ExportRequest(ReportResponse):  # facts are re-verified on the server; the client's are ignored
     doctor: str
+    patient: str | None = Field(None, max_length=120)  # from the dictation or typed by the doctor; DOCX header only
