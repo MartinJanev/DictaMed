@@ -22,4 +22,4 @@ cd backend && ../.venv/bin/pytest
 
 **Shared** (change only after agreeing in the team channel): `backend/app/schema.py` + `frontend/src/api.ts` (same contract, keep in sync), `backend/app/vezilka.py`, `backend/app/samples.py`, `frontend/src/App.tsx`, `samples/fixtures/`.
 
-Every router starts as a stub that returns fixture data, so the app works end to end from the first commit. Replace your stub; read your input from fixtures, never from another slice. `main` must always deploy.
+Every router starts as a stub that returns fixture data, so the app works end to end from the first commit. Replace your stub; read your input from fixtures, never from another slice. `master` must always deploy.
