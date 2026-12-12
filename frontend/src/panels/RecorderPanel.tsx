@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Sample, Transcript, TranscriptSource } from "../api";
 
-const MAX_SECONDS = 60; // backend answers 413 beyond this (routers/transcribe.py)
 
 type Span = [number, number];
 
@@ -70,7 +69,6 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
       timer.current = window.setInterval(() => {
         const s = Math.floor((Date.now() - started) / 1000);
         setElapsed(s);
-        if (s >= MAX_SECONDS) stopRecording(); // auto-stop at the server limit
       }, 250);
     } catch (e) {
       setError(`Микрофонот не е достапен: ${e}`);
@@ -110,7 +108,7 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
       </div>
       {recording && (
         <p>
-          Се снима… {elapsed} / {MAX_SECONDS} s. Кажи го диктатот, па притисни Стоп.
+          Се снима… {elapsed} s. Кажи го диктатот, па притисни Стоп.
         </p>
       )}
       {busy && <p>Се транскрибира…</p>}

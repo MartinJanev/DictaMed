@@ -76,8 +76,16 @@ def test_empty_upload_is_400():
 
 # --- limits for the public link ---
 
-def test_audio_over_60_seconds_is_413(monkeypatch):
+def test_long_audio_has_no_limit_by_default(monkeypatch):
+    calls = []
+    monkeypatch.setattr(tr, "whisper", lambda p: calls.append(p) or "дел")
+    r = client.post("/transcribe", files={"audio": ("a.webm", tone(65), "audio/webm")})
+    assert r.status_code == 200 and len(calls) == 3
+
+
+def test_optional_length_limit_is_413(monkeypatch):
     monkeypatch.setattr(tr, "whisper", lambda p: "не смее да се повика")
+    monkeypatch.setattr(tr, "MAX_SECONDS", 60)
     r = client.post("/transcribe", files={"audio": ("a.webm", tone(65), "audio/webm")})
     assert r.status_code == 413 and "60" in r.json()["detail"]
 
