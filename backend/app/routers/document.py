@@ -31,19 +31,29 @@ TYPES = {"image/png", "image/jpeg", "image/webp", "application/pdf"}
 LIMIT = RateLimit(int(os.environ.get("DOCUMENTS_PER_MINUTE", 5)), 60)
 ENGINES = ("paddleocr-v8", "dots.mocr")
 
-# Section headings as doctors write them; a heading starts a line and ends with ":".
+# Section headings as doctors write them; a heading starts a line and ends with ":" (or a table "|").
 SECTIONS = {
-    "diagnoses": r"(?:дијагноз|диагноз)[аие]?|dg\.?|заклучок",
+    "diagnoses": r"(?:дијагноз|диагноз)[а-ш]{0,2}|dg\.?|заклучок",
     "history": r"анамнеза|историја(?: на болести)?|медицинска историја|претходни болести|хронични болести",
     "allergies": r"алергии|алергија|алергиски",
     "medications": r"терапија|лекови|тековна терапија|препорачана терапија",
     "recommendations": r"препорак[аи]|совет",
 }
-HEADING = re.compile(r"^\s*(?P<head>" + "|".join(f"(?P<{k}>{v})" for k, v in SECTIONS.items()) + r")\s*:\s*",
+HEADING = re.compile(r"^\s*(?P<head>" + "|".join(f"(?P<{k}>{v})" for k, v in SECTIONS.items()) + r")\s*[:|]\s*",
                      re.IGNORECASE)
+# Any other short label („Тек на лекувањето:“, „Потпис и факсимил:“) ends the current section.
+OTHER = re.compile(r"^[^\W\d_][^\d:|]{0,40}[:|]")
+# OCR reads Cyrillic letters as Latin lookalikes („Дијаrнoза“); for heading matching only, same length.
+LOOKALIKE = str.maketrans("aeopcxyrhkABEKMHOPCTXY", "аеорсхугнкАВЕКМНОРСТХУ")
+NEGATION = re.compile(r"\b(?:без|нема|негира)\b")
+PAST = re.compile(r"прекин|претходн|порано|стара\s+терапија")  # not what the patient takes now
+# ponytail: letter-by-letter Latin -> Cyrillic, enough for drug and person names; not a full transliterator.
+LATIN = [("sch", "ш"), ("ph", "ф"), ("th", "т"), ("ch", "х"), ("sh", "ш"), ("zh", "ж"), ("x", "кс"), ("qu", "кв")]
+LETTERS = str.maketrans("abdefghijklmnopqrstuvwyz", "абдефгхијклмнопкрстуввиз")
 ICD = re.compile(r"\(([A-ZА-Ш]\d{1,2}(?:\.\d+)?)\)")
 # Allergy to a drug class covers its members (amoxicillin is a penicillin).
 CLASSES = {"пеницилин": ["пеницилин", "амоксицилин", "ампицилин", "амоксиклав"]}
+KNOWN = DRUGS + [m for ms in CLASSES.values() for m in ms if m not in DRUGS]
 
 
 class Section(BaseModel):
@@ -56,6 +66,7 @@ class DocumentResult(BaseModel):
     text: str  # whole OCR text, identifiers masked
     engine: str
     sections: list[Section]
+    patient_match: bool | None = None  # the dictated/typed patient named in the document; None: cannot tell
 
 
 class CheckRequest(BaseModel):
@@ -102,36 +113,67 @@ def mask(text: str) -> str:
         raise HTTPException(422, "Документот не може безбедно да се маскира.") from None
 
 
+def cyrillic(text: str) -> str:
+    text = text.lower()
+    for a, b in LATIN:
+        text = text.replace(a, b)
+    return re.sub(r"c(?=[eiy])", "ц", text).replace("c", "к").translate(LETTERS)
+
+
+def words_of(text: str) -> list[str]:
+    return re.findall(r"[а-шѓќѕјљњџ]+", cyrillic(text))
+
+
 def drugs_in(text: str) -> list[str]:
-    words = re.findall(r"[а-шѓќѕјљњџ]+", text.lower())
-    return [d for d in DRUGS if any(same_word(d, w) for w in words)]
+    words = words_of(text)
+    return [d for d in KNOWN if any(same_word(d, w) for w in words)]
+
+
+def allergens_in(text: str) -> list[str]:
+    """Drugs in an allergy line, except in a negated clause („негира алергија на пеницилин“)."""
+    found = {d for c in re.split(r"[,;]", text) if not NEGATION.search(c.lower()) for d in drugs_in(c)}
+    return [d for d in KNOWN if d in found]
+
+
+def patient_match(text: str, patient: str) -> bool | None:
+    """Every word of the patient's name in the raw document text; False only if the document names a patient."""
+    names = [w for w in words_of(patient) if len(w) > 2]
+    if not names:
+        return None
+    words = set(words_of(text))
+    if all(n in words for n in names):  # exact: Стојанова is not Стојановски
+        return True
+    return False if "пациент" in words or "име" in words else None
 
 
 def sections(text: str) -> list[Section]:
     """Lines under a known heading, verbatim. A heading's own line counts; the next lines continue it
-    until another heading or an empty line."""
+    until another heading or another label („Тек на лекувањето:“)."""
     out, kind = [], None
     for raw in text.splitlines():
-        line = raw.strip().strip("#*|- ").strip()
-        if not line:
-            kind = None
+        line = raw.replace("**", "").strip().strip("#*|- ").strip()
+        if not line:  # dots.mocr puts an empty line between every line: it does not end a section
             continue
-        if m := HEADING.match(line):
+        if m := HEADING.match(line.translate(LOOKALIKE)):
             kind = next(k for k in SECTIONS if m.group(k))
             body = line[m.end():].strip()
+        elif OTHER.match(line):
+            kind = None
+            continue
         elif kind:
             body = line
         else:
             continue
         if body:
-            terms = ICD.findall(body) if kind == "diagnoses" else drugs_in(body)
+            terms = (ICD.findall(body) if kind == "diagnoses"
+                     else allergens_in(body) if kind == "allergies" else drugs_in(body))
             out.append(Section(kind=kind, text=body, terms=terms))
     return out
 
 
 @router.post("/document")
 async def document(request: Request, file: UploadFile = File(...),
-                   engine: str = Form("paddleocr-v8")) -> DocumentResult:
+                   engine: str = Form("paddleocr-v8"), patient: str = Form("")) -> DocumentResult:
     mime = (file.content_type or "").split(";")[0]
     if mime not in TYPES:
         raise HTTPException(415, "Поддржани се слики (PNG, JPG, WEBP) и PDF.")
@@ -149,7 +191,8 @@ async def document(request: Request, file: UploadFile = File(...),
             continue
         if text:
             masked = mask(text)
-            return DocumentResult(text=masked, engine=name, sections=sections(masked))
+            return DocumentResult(text=masked, engine=name, sections=sections(masked),
+                                  patient_match=patient_match(text, patient[:120]))
     raise HTTPException(502, "OCR не успеа. Обидете се повторно или со појасна слика.")
 
 
@@ -174,6 +217,34 @@ def warnings(secs: list[Section], report: dict) -> list[Warning]:
         if s.terms and report.get("allergies") == []:
             out.append(Warning(level="danger", evidence=s.text, message=(
                 "Диктирано е „нема алергии“, а документот наведува: " + ", ".join(s.terms) + ".")))
+    # The other direction: an allergy in the dictation, a drug of that class in the document's therapy.
+    dictated_allergens = drugs_in(" ".join(str(a) for a in report.get("allergies") or []))
+    for s in (s for s in secs if s.kind == "medications"):
+        for allergen in dictated_allergens:
+            members = CLASSES.get(allergen, [allergen])
+            for drug in (d for d in s.terms if d in members):
+                via = "" if drug == allergen else f" ({drug} е {allergen})"
+                past = bool(PAST.search(s.text.lower()))  # a stopped course: the doctor checks, no red alarm
+                out.append(Warning(level="info" if past else "danger", evidence=s.text, message=(
+                    f"Диктирана е алергија на {allergen}, а документот наведува "
+                    + ("претходна или прекината терапија" if past else "терапија") + f" {drug}{via}.")))
+    none = next((s for s in secs if s.kind == "allergies" and not s.terms
+                 and re.search(r"\b(?:без|нема|негира)\b", s.text.lower())), None)
+    if dictated_allergens and none:
+        out.append(Warning(level="danger", evidence=none.text, message=(
+            "Документот наведува дека нема алергии, а во диктатот е алергија на "
+            + ", ".join(dictated_allergens) + ".")))
+    # Same drug, different dose: info, since the doctor may have changed it on purpose.
+    doses = {d: m.get("dose") for m in report.get("medications") or [] if isinstance(m, dict)
+             for d in drugs_in(str(m.get("name", "")))}
+    for s in (s for s in secs if s.kind == "medications"):
+        for clause in re.split(r"[,;]", s.text):
+            num = re.search(r"\d+(?:[.,]\d+)?", clause)
+            for drug in (d for d in drugs_in(clause) if num and doses.get(d) is not None):
+                doc_dose = float(num[0].replace(",", "."))
+                if doc_dose != float(doses[drug]):
+                    out.append(Warning(level="info", evidence=s.text, message=(
+                        f"Доза на {drug}: во документот {doc_dose:g}, во диктатот {float(doses[drug]):g}.")))
     dictated = " ".join(str(v) for v in report.values() if v).lower()
     for s in (s for s in secs if s.kind in ("diagnoses", "history")):
         out.append(Warning(level="info", evidence=s.text, message=(

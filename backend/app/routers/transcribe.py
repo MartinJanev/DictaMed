@@ -14,6 +14,7 @@ Limits (public link, shared team key): audio at most 5 MB and 300 s -> 413 (5 MB
 live transcriptions per IP (5/min) -> 429 with Retry-After; one Whisper call at a time, a caller
 waiting over 45 s gets 503 (or the cache). Sample buttons are not rate limited.
 """
+import logging
 import os
 import re
 import subprocess
@@ -145,4 +146,5 @@ async def transcribe(request: Request, audio: UploadFile | None = File(None),
     except Exception as e:
         if cached is not None:  # gateway busy or down -> stored result, labelled as cached
             return Transcript(transcript=cached, source="cached")
-        raise HTTPException(502, f"ASR failed: {e}")
+        logging.exception("ASR failed")  # details stay in the server log, not in the browser
+        raise HTTPException(502, "Транскрипцијата не успеа. Обидете се повторно за момент.") from e

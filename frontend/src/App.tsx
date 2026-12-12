@@ -7,6 +7,7 @@ import { loadReport, type ReportOrigin } from "./panels/ReportSource";
 import EvidencePanel from "./panels/EvidencePanel";
 import DoctorProfile from "./panels/DoctorProfile";
 import DocumentPanel from "./panels/DocumentPanel";
+import { patientName } from "./pii";
 import { approvalLine, doctors, type Assignment } from "./doctors";
 
 export default function App() {
@@ -21,7 +22,10 @@ export default function App() {
   // 2.4: demo profile, not authentication. Nothing preselected (multimodal): without it the doctor types name and appointment at export.
   const [profile, setProfile] = useState<Assignment | null>(null);
 
+  const [patient, setPatient] = useState(""); // shown at the top of the report; prefilled from the dictation
+
   async function onTranscript(t: string, source: TranscriptSource = "live") {
+    setPatient(patientName(t) ?? "");
     setTranscript(t);
     setTranscriptSource(source);
     setSelected(null);
@@ -33,22 +37,26 @@ export default function App() {
       setReportSource(r.source);
       setReport(r.report);
     } catch (e) {
-      setError(String(e));
+      setError(friendly(e));
     }
   }
 
-  // Re-verify whenever the report is (re)generated, edited, or the inject toggle flips.
+  const doctor = profile ? doctors.find((d) => d.id === profile.doctorId) : undefined;
+  const role = doctor?.role ?? null;
+  const [verifying, setVerifying] = useState(false); // export waits: old facts must not approve a new report
+
+  // Re-verify whenever the report is (re)generated, edited, the inject toggle flips or the role changes.
   useEffect(() => {
     if (!report) return;
-    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError })
+    setVerifying(true);
+    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError, role })
       .then((r) => {
         setFacts(r.facts);
         setSelected(null); // a span from the old facts may point at a different sentence
       })
-      .catch((e) => setError(String(e)));
-  }, [transcript, report, injectError]);
-
-  const doctor = profile ? doctors.find((d) => d.id === profile.doctorId) : undefined;
+      .catch((e) => setError(friendly(e)))
+      .finally(() => setVerifying(false));
+  }, [transcript, report, injectError, role]);
   const today = new Date().toLocaleDateString("mk-MK", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   return (
@@ -78,10 +86,11 @@ export default function App() {
         {error && <p role="alert" className="dm-alert">{error}</p>}
         <DoctorProfile value={profile} onChange={setProfile} />
         <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript} />
-        <DocumentPanel report={report} onText={(t) => onTranscript(t, "live")} />
+        <DocumentPanel report={report} patient={patient} />
         <div className="dm-workspace">
-          <ReportPanel report={report} source={reportSource} transcript={transcript} onChange={setReport} />
+          <ReportPanel patient={patient} onPatient={setPatient} report={report} source={reportSource} transcript={transcript} onChange={setReport} />
           <EvidencePanel
+            patient={patient}
             transcript={transcript}
             report={report}
             facts={facts}
@@ -90,6 +99,9 @@ export default function App() {
             onInjectError={setInjectError}
             onSelect={setSelected}
             doctorProfile={profile ? approvalLine(profile) : undefined}
+            reportSource={reportSource}
+            role={role}
+            verifying={verifying}
           />
         </div>
         <footer className="dm-footer">
@@ -98,4 +110,12 @@ export default function App() {
       </main>
     </>
   );
+}
+
+// The team key serves one model request at a time; say so instead of a raw "Error: …".
+function friendly(e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e);
+  if (/Во тек е друго барање|429/.test(text))
+    return "Моделот моментално обработува друго барање (едно по едно за тимот). Обидете се повторно за неколку секунди.";
+  return text;
 }

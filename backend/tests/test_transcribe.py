@@ -67,6 +67,7 @@ def test_gateway_down_without_cache_is_502(monkeypatch):
     monkeypatch.setattr(tr, "whisper", down)
     r = client.post("/transcribe", files={"audio": ("a.webm", tone(2), "audio/webm")})
     assert r.status_code == 502
+    assert "gateway down" not in r.text  # internal details stay in the server log
 
 
 def test_empty_upload_is_400():

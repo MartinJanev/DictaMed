@@ -187,10 +187,10 @@ def test_live_source_by_default():
 
 # --- 3. /export re-verifies; done when: unconfirmed CONTRADICTED -> 409 ---
 
-def export(source="live", acknowledged=()):
+def export(source="live", acknowledged=(), **changes):
     fx = FX["DM_001"]
     return client.post("/export", json={
-        "transcript": fx["reference_transcript"], "report": fx["gold_report"], "source": source,
+        "transcript": fx["reference_transcript"], "report": {**fx["gold_report"], **changes}, "source": source,
         "facts": [], "doctor": "д-р Тест", "acknowledged": list(acknowledged),
     })
 
@@ -207,13 +207,19 @@ def test_export_docx_with_stable_hash():
 
 
 def test_export_unconfirmed_contradicted_409():
-    r = export(source="injected")
+    r = export(spo2=98)  # the doctor's edit contradicts the dictated 96
     assert r.status_code == 409
     assert "spo2" in r.text
 
 
 def test_export_after_confirmation_ok():
-    assert export(source="injected", acknowledged=["spo2"]).status_code == 200
+    assert export(spo2=98, acknowledged=["spo2"]).status_code == 200
+
+
+def test_export_refuses_simulated_error():
+    # The injected value lives only in the facts; a DOCX would show 96 in the report and 98 in the annex.
+    r = export(source="injected", acknowledged=["spo2"])
+    assert r.status_code == 409 and "Симулираната" in r.json()["detail"]
 
 
 # --- real VEZILKA Whisper output (samples/cache): mixed numbers and split drug names ---
@@ -466,3 +472,44 @@ def test_one_flag_per_left_out_recommendation_sentence():  # two rules, one sent
     fields = [f["field"] for f in client.post("/verify", json={"transcript": t, "report": {
         **dict.fromkeys(Report.model_fields), "recommendations": ["одмор"]}}).json()["facts"]]
     assert fields.count("recommendations") == 1
+
+
+def test_docx_hides_patient_identifiers_in_transcript_and_evidence():
+    from io import BytesIO
+
+    from docx import Document
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    c = TestClient(app)
+    t = "Пациентот Марко Петровски, ЕМБГ 0101980450012, има болка во градите три дена."
+    report = {**dict.fromkeys(Report.model_fields), "symptoms": ["болка во градите"], "duration_days": 3}
+    facts = c.post("/verify", json={"transcript": t, "report": report}).json()["facts"]
+    r = c.post("/export", json={"transcript": t, "report": report, "facts": facts, "source": "live", "doctor": "Демо"})
+    assert r.status_code == 200
+    doc = Document(BytesIO(r.content))
+    text = "\n".join(p.text for p in doc.paragraphs) + "\n".join(
+        cell.text for table in doc.tables for row in table.rows for cell in row.cells)
+    assert "0101980450012" not in text and "Петровски" not in text and "болка во градите" in text
+
+
+def test_docx_has_the_patient_line_when_given():
+    from io import BytesIO
+
+    from docx import Document
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    c = TestClient(app)
+    t = "Пациентот има кашлица пет дена."
+    report = {**dict.fromkeys(Report.model_fields), "symptoms": ["кашлица"], "duration_days": 5}
+    facts = c.post("/verify", json={"transcript": t, "report": report}).json()["facts"]
+    body = {"transcript": t, "report": report, "facts": facts, "source": "live", "doctor": "Демо"}
+    with_name = c.post("/export", json={**body, "patient": "Марко Петровски"})
+    assert with_name.status_code == 200
+    assert any(p.text == "Пациент: Марко Петровски" for p in Document(BytesIO(with_name.content)).paragraphs)
+    without = c.post("/export", json=body)
+    assert without.status_code == 200
+    assert not any(p.text.startswith("Пациент:") for p in Document(BytesIO(without.content)).paragraphs)

@@ -2,6 +2,7 @@
 // App.tsx re-runs /verify after every report edit; confirmations reset with each new set of facts.
 import { useEffect, useState } from "react";
 import type { Fact, Report, Status, TranscriptSource } from "../api";
+import { maskText } from "../pii";
 import "./EvidencePanel.css";
 
 // Display only: plain Macedonian labels; the status codes stay in the data and the title attribute.
@@ -35,15 +36,20 @@ interface Props {
   transcriptSource?: TranscriptSource; // "cached" -> DOCX says "Извор: кеширан пример"
   injectError: boolean;
   onInjectError: (v: boolean) => void;
+  patient?: string; // header of the DOCX
   doctorProfile?: string; // 2.4: the chosen demo profile; without it the doctor types a name
   onSelect?: (span: [number, number] | null) => void; // 3.3: click a fact -> App marks its evidence in the transcript
+  reportSource?: string; // live / cached / rules: who drafted the report; printed in the DOCX
+  role?: string | null; // general / specialist: the server re-checks what the role needs
+  verifying?: boolean; // /verify in flight: the facts on screen belong to the previous report
 }
 
 const show = (v: Fact["value"]) =>
   Array.isArray(v) ? "изречно нема" : v === true ? "да" : v === false ? "не" : v == null ? "—" : String(v);
 
 export default function EvidencePanel({
-  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, doctorProfile, onSelect,
+  transcript, report, facts, transcriptSource = "live", injectError, onInjectError, patient = "", doctorProfile, onSelect,
+  reportSource, role = null, verifying = false,
 }: Props) {
   // Fill-in-the-blanks with demo defaults, so the export works at once; the doctor overwrites any blank.
   const now = new Date();
@@ -66,11 +72,12 @@ export default function EvidencePanel({
   const [reportId, setReportId] = useState("");
   const [error, setError] = useState("");
 
+  // An edit invalidates every confirmation at once, not only when the new facts arrive.
   useEffect(() => {
     setAcknowledged([]);
     setSha("");
     setReportId("");
-  }, [facts]);
+  }, [facts, report]);
   const signer = doctorProfile ?? doctor;
 
   // Whole-report status, derived from the facts: says "matches the dictation", never "medically correct".
@@ -92,7 +99,7 @@ export default function EvidencePanel({
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, acknowledged }),
+      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor: signer, patient: patient || null, acknowledged, report_source: reportSource ?? null, role }),
     });
     if (!r.ok) {
       const body = await r.text();
@@ -143,7 +150,7 @@ export default function EvidencePanel({
                 <span className="dm-fact-value">{show(f.value)}{f.unit && ` ${f.unit}`}</span>
                 <span className={"dm-badge st-" + f.status} title={f.status}>{STATUS[f.status]}</span>
               </div>
-              {f.evidence && <div className="dm-fact-evidence">„{f.evidence}“</div>}
+              {f.evidence && <div className="dm-fact-evidence">„{maskText(f.evidence)}“</div>}
               {f.reason && f.status !== "SUPPORTED" && (
                 <div className={"dm-fact-reason dm-reason-" + f.status}>{f.reason}</div>
               )}
@@ -184,7 +191,7 @@ export default function EvidencePanel({
             </button>
           )}
           <button className="dm-btn dm-btn-primary dm-btn-block"
-                  disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
+                  disabled={!report || empty || !signer.trim() || pending > 0 || verifying || injectError} onClick={exportDocx}>
             Одобри и извези DOCX
           </button>
           {(() => {
@@ -194,13 +201,30 @@ export default function EvidencePanel({
               report && empty && "извештајот е празен",
               report && !signer.trim() && "внесете име на лекар",
               pending > 0 && `штиклирајте „Прегледав, потврдувам“ кај означените полиња (${pending})`,
+              verifying && "проверката е во тек",
+              injectError && "исклучете „Внеси грешка“ (симулацијата не се извезува)",
             ].filter(Boolean);
             return why.length > 0 && <p className="dm-pending">За извоз: {why.join("; ")}.</p>;
           })()}
           {error && <p role="alert" className="dm-alert">{error}</p>}
           {sha && (
-            <div className="dm-receipt">
-              Извештајот е одобрен. Број: <code>{reportId}</code><br />SHA-256: <code>{sha}</code>
+            <div className="dm-receipt" role="status">
+              <div className="dm-receipt-head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
+                     strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                <div>
+                  <b>Извештајот е одобрен и преземен</b>
+                  <span>Датотеката „izvestaj.docx“ е во преземањата.</span>
+                </div>
+              </div>
+              <dl>
+                <dt>Број на извештај</dt><dd>{reportId}</dd>
+              </dl>
+              <details>
+                <summary>Проверка на интегритет</summary>
+                <p>SHA-256 на одобрените податоци. Секоја подоцнежна промена дава друг отпечаток.</p>
+                <code>{sha}</code>
+              </details>
             </div>
           )}
         </div>

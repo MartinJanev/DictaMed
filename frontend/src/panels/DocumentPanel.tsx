@@ -1,6 +1,7 @@
 // OWNER: Member 1 (Lamp). Multimodal: a prior medical document read with OCR on VEZILKA, compared with the dictation.
 import { useEffect, useState } from "react";
 import { post, type Report } from "../api";
+import "./DocumentPanel.css";
 
 type Kind = "diagnoses" | "history" | "allergies" | "medications" | "recommendations";
 
@@ -14,6 +15,7 @@ interface DocumentResult {
   text: string;
   engine: string;
   sections: Section[];
+  patient_match: boolean | null; // the report's patient named in the document; null: cannot tell
 }
 
 interface Warning {
@@ -37,10 +39,10 @@ const ENGINES = [
 
 interface Props {
   report: Report | null;
-  onText?: (text: string) => void; // no dictation yet: the masked document text becomes the source of the report
+  patient?: string; // compared with the raw document on the server; the document's own name never comes back
 }
 
-export default function DocumentPanel({ report, onText }: Props) {
+export default function DocumentPanel({ report, patient = "" }: Props) {
   const [doc, setDoc] = useState<DocumentResult | null>(null);
   const [engine, setEngine] = useState<string>(ENGINES[0][0]);
   const [warnings, setWarnings] = useState<Warning[]>([]);
@@ -55,13 +57,12 @@ export default function DocumentPanel({ report, onText }: Props) {
     const form = new FormData();
     form.append("file", file);
     form.append("engine", engine);
+    form.append("patient", patient); // ponytail: checked at upload; a name typed later needs a re-upload
     try {
       const r = await fetch("/document", { method: "POST", body: form });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.detail ?? `HTTP ${r.status}`);
       setDoc(body as DocumentResult);
-      // /report refuses text that already holds mask tags, so they become a neutral word (identifiers stay gone).
-      if (!report && onText && body.text?.trim()) onText(body.text.replace(/\[[A-Z]+_\d+\]/g, "(скриено)"));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -85,20 +86,21 @@ export default function DocumentPanel({ report, onText }: Props) {
   const byKind = (k: Kind) => doc?.sections.filter((s) => s.kind === k) ?? [];
 
   return (
-    <section className="dm-panel" style={{ marginTop: 16 }}>
+    <section className="dm-panel dm-document">
       <header className="dm-panel-head">
         <h2>Претходен документ</h2>
-        <span className="dm-head-right dm-chip">OCR · ВЕЗИЛКА</span>
+        <span className="dm-head-right dm-chip">{doc ? `Од документ (${doc.engine}), не од диктатот` : "OCR · ВЕЗИЛКА"}</span>
       </header>
       <div className="dm-panel-body">
       <p className="dm-hint">
-        Отпусна листа, упат или наод (слика или PDF). Без диктат, извештајот се прави од документот; со диктат,
-        документот само се споредува со него.
+        Отпусна листа, упат или наод (слика или PDF). Документот само се споредува со диктатот и предупредува;
+        не го пополнува извештајот. Личните податоци се маскираат.
       </p>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <label>
-          📄 Додај документ{" "}
+      <div className="dm-doc-actions">
+        <label className={"dm-btn dm-btn-primary" + (busy ? " dm-disabled" : "")}>
+          Додај документ
           <input
+            className="dm-visually-hidden"
             type="file"
             accept="image/png,image/jpeg,image/webp,application/pdf"
             disabled={busy}
@@ -108,6 +110,7 @@ export default function DocumentPanel({ report, onText }: Props) {
         <button className="dm-btn" onClick={trySample} disabled={busy}>
           Пример документ
         </button>
+        <label className="dm-doc-engine">OCR
         <select value={engine} onChange={(e) => setEngine(e.target.value)} disabled={busy}>
           {ENGINES.map(([v, l]) => (
             <option key={v} value={v}>
@@ -115,53 +118,44 @@ export default function DocumentPanel({ report, onText }: Props) {
             </option>
           ))}
         </select>
+        </label>
       </div>
-      {busy && <p>Се чита документот…</p>}
-      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
+      {busy && <div className="dm-busy" role="status">Се чита документот…</div>}
+      {error && <p role="alert" className="dm-alert">{error}</p>}
 
       {doc && (
         <>
-          <p>
-            <small style={{ padding: "2px 6px", borderRadius: 4, background: "#e7f1ff" }}>
-              Од документ ({doc.engine}), не од диктатот. Личните податоци се маскирани.
-            </small>
-          </p>
+          {doc.patient_match === false && (
+            <div className="dm-doc-warning danger" role="alert">
+              ⚠ Пациентот „{patient}“ не е именуван во документот. Проверете дали документот е за овој пациент.
+            </div>
+          )}
           {warnings.map((w, i) => (
-            <div
-              key={i}
-              style={{
-                borderLeft: `4px solid ${w.level === "danger" ? "red" : "#6c8ebf"}`,
-                paddingLeft: 8,
-                margin: "6px 0",
-                color: w.level === "danger" ? "crimson" : undefined,
-              }}
-            >
+            <div key={i} className={"dm-doc-warning" + (w.level === "danger" ? " danger" : "")}>
               {w.level === "danger" ? "⚠ " : ""}
               {w.message}
-              <div>
-                <small style={{ color: "#555" }}>„{w.evidence}“</small>
-              </div>
+              <div className="dm-fact-evidence">„{w.evidence}“</div>
             </div>
           ))}
           {(Object.keys(LABEL) as Kind[]).map(
             (k) =>
               byKind(k).length > 0 && (
-                <div key={k}>
+                <div key={k} className="dm-doc-section">
                   <b>{LABEL[k]}</b>
-                  <ul style={{ margin: "4px 0 8px" }}>
+                  <ul>
                     {byKind(k).map((s, i) => (
                       <li key={i}>
                         {s.text}
-                        {s.terms.length > 0 && <small style={{ color: "#555" }}> [{s.terms.join(", ")}]</small>}
+                        {s.terms.length > 0 && <small className="dm-hint"> [{s.terms.join(", ")}]</small>}
                       </li>
                     ))}
                   </ul>
                 </div>
               ),
           )}
-          {doc.sections.length === 0 && <p>Во документот не се најдени познати наслови (Дијагноза:, Алергии:…).</p>}
+          {doc.sections.length === 0 && <p className="dm-hint">Во документот не се најдени познати наслови (Дијагноза:, Алергии:…).</p>}
           <button className="dm-btn" onClick={() => setShowText((v) => !v)}>{showText ? "Скриј" : "Прикажи"} го целиот текст</button>
-          {showText && <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, background: "#f6f6f6", padding: 8 }}>{doc.text}</pre>}
+          {showText && <pre className="dm-doc-text">{doc.text}</pre>}
         </>
       )}
       </div>

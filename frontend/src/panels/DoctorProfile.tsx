@@ -1,4 +1,4 @@
-import { doctors, assignment, type Assignment } from "../doctors";
+import { doctors, assignment, ROLE, ROLE_NEEDS, type Assignment } from "../doctors";
 import "./DoctorProfile.css";
 
 interface Props {
@@ -19,7 +19,9 @@ export default function DoctorProfile({ value, onChange }: Props) {
         </span>
         <div>
           {doctor
-            ? <><strong>{doctor.name}</strong><small>{doctor.specialty} · {doctor.license} · {doctor.city}</small></>
+            ? <><strong>{doctor.name}</strong>
+                <small>{ROLE[doctor.role]} · {doctor.specialty} · {doctor.license} · {doctor.city}</small>
+                <small>За извоз: {ROLE_NEEDS[doctor.role]}.</small></>
             : <><strong>Не е избран лекар</strong><small>Изберете демо профил или внесете име при извоз.</small></>}
         </div>
         <span className="dm-profile-demo">Демо профил, не автентикација</span>

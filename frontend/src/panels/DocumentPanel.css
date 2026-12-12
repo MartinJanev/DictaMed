@@ -1,0 +1,15 @@
+/* OWNER: Member 1 (Lamp). Look only, theme.css variables. */
+.dm-document { margin-top: 16px; }
+.dm-doc-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dm-doc-actions label.dm-btn { cursor: pointer; }
+.dm-doc-actions .dm-disabled { opacity: .5; pointer-events: none; }
+.dm-doc-engine { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--dm-muted); font-weight: 600; }
+.dm-doc-engine select { font: inherit; font-weight: 400; color: var(--dm-ink, #212b32); border: 1px solid var(--dm-line-strong); border-radius: 6px; padding: 6px 8px; background: #fff; }
+.dm-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dm-document .dm-busy, .dm-document .dm-alert { margin-top: 12px; }
+.dm-doc-warning { margin-top: 12px; padding: 10px 12px; border-left: 4px solid var(--dm-blue); background: var(--dm-blue-50); border-radius: 6px; font-size: 14px; }
+.dm-doc-warning.danger { border-color: var(--dm-red); background: var(--dm-red-bg); color: #6d140e; font-weight: 600; }
+.dm-doc-section { margin-top: 12px; font-size: 14px; }
+.dm-doc-section ul { margin: 4px 0 0; padding-left: 20px; }
+.dm-document > .dm-panel-body > .dm-btn { margin-top: 12px; }
+.dm-doc-text { white-space: pre-wrap; font-size: 12px; background: var(--dm-grey-bg); border-radius: 8px; padding: 10px; margin: 10px 0 0; }
