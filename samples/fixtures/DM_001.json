@@ -10,6 +10,9 @@
     "duration_days": 5,
     "fever": false,
     "spo2": 96,
+    "pulse": null,
+    "blood_pressure": null,
+    "temperature": null,
     "allergies": ["пеницилин"],
     "diagnosis": null,
     "therapy": null

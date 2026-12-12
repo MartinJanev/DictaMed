@@ -10,6 +10,9 @@
     "duration_days": 3,
     "fever": false,
     "spo2": 98,
+    "pulse": null,
+    "blood_pressure": null,
+    "temperature": null,
     "allergies": ["аспирин"],
     "diagnosis": null,
     "therapy": "бисопролол 5 mg"

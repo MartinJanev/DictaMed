@@ -1,5 +1,6 @@
 // OWNER: Member 3 (Martanac)
-import { useState } from "react";
+// App.tsx re-runs /verify after every report edit; confirmations reset with each new set of facts.
+import { useEffect, useState } from "react";
 import type { Fact, Report, Status } from "../api";
 
 const COLOR: Record<Status, string> = {
@@ -18,18 +19,28 @@ interface Props {
   onInjectError: (v: boolean) => void;
 }
 
+const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитно нема)" : String(v));
+
 export default function EvidencePanel({ transcript, report, facts, injectError, onInjectError }: Props) {
   const [doctor, setDoctor] = useState("");
+  const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const [sha, setSha] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    setAcknowledged([]);
+    setSha("");
+  }, [facts]);
+
+  const pending = facts.filter((f) => f.status !== "SUPPORTED" && !acknowledged.includes(f.field)).length;
+
   async function exportDocx() {
     setError("");
-    // Not api.post(): that parses JSON, this is a binary DOCX.
+    // Not api.post(): that parses JSON, this is a binary DOCX. The server re-verifies and answers 409 if unconfirmed.
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, injected_error: injectError, doctor }),
+      body: JSON.stringify({ transcript, report, facts, injected_error: injectError, doctor, acknowledged }),
     });
     if (!r.ok) return setError(`/export: ${r.status} ${await r.text()}`);
     setSha(r.headers.get("X-SHA256") ?? "");
@@ -50,16 +61,32 @@ export default function EvidencePanel({ transcript, report, facts, injectError, 
       <ul>
         {facts.map((f) => (
           <li key={f.field} style={{ borderLeft: `4px solid ${COLOR[f.status]}`, paddingLeft: 8 }}>
-            <b>{f.field}</b>: {String(f.value)} — {f.status}
+            <b>{f.field}</b>: {show(f.value)} — {f.status}
+            {f.source === "injected" && (
+              <mark style={{ marginLeft: 6 }}>СИМУЛИРАНА ГРЕШКА</mark>
+            )}
             {f.evidence && <div><small>„{f.evidence}“</small></div>}
             {f.reason && f.status !== "SUPPORTED" && <div><small style={{ color: COLOR[f.status] }}>{f.reason}</small></div>}
+            {f.status !== "SUPPORTED" && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={acknowledged.includes(f.field)}
+                  onChange={(e) =>
+                    setAcknowledged((a) => (e.target.checked ? [...a, f.field] : a.filter((x) => x !== f.field)))
+                  }
+                />
+                Потврдувам
+              </label>
+            )}
           </li>
         ))}
       </ul>
       <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />
-      <button disabled={!report || !doctor.trim()} onClick={exportDocx}>
+      <button disabled={!report || !doctor.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
       </button>
+      {pending > 0 && <p><small>Потврди ги означените полиња ({pending}) пред извоз.</small></p>}
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       {sha && <footer><small>SHA-256: <code>{sha}</code></small></footer>}
     </section>

@@ -10,6 +10,9 @@
     "duration_days": 2,
     "fever": true,
     "spo2": null,
+    "pulse": null,
+    "blood_pressure": null,
+    "temperature": null,
     "allergies": [],
     "diagnosis": "вирусна инфекција",
     "therapy": "парацетамол 500 mg"
