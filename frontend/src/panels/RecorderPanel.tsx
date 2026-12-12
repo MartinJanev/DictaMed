@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Sample, Transcript, TranscriptSource } from "../api";
 
+const MAX_SECONDS = 60; // backend answers 413 beyond this (routers/transcribe.py)
+
 interface Props {
   transcript: string;
   // `source` is optional so App.tsx can keep `(t: string) => void`; pass it on to label cached results.
@@ -22,6 +24,8 @@ export default function RecorderPanel({ transcript, onTranscript }: Props) {
   const [error, setError] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
+  const [elapsed, setElapsed] = useState(0);
+  const timer = useRef<number | null>(null);
 
   useEffect(() => {
     fetch("/samples").then((r) => r.json()).then(setSamples).catch((e) => setError(String(e)));
@@ -58,13 +62,22 @@ export default function RecorderPanel({ transcript, onTranscript }: Props) {
       rec.start();
       recorder.current = rec;
       setRecording(true);
+      setElapsed(0);
+      const started = Date.now();
+      timer.current = window.setInterval(() => {
+        const s = Math.floor((Date.now() - started) / 1000);
+        setElapsed(s);
+        if (s >= MAX_SECONDS) stopRecording(); // auto-stop at the server limit
+      }, 250);
     } catch (e) {
       setError(`Микрофонот не е достапен: ${e}`);
     }
   }
 
   function stopRecording() {
-    recorder.current?.stop();
+    if (timer.current !== null) window.clearInterval(timer.current);
+    timer.current = null;
+    if (recorder.current?.state === "recording") recorder.current.stop();
     setRecording(false);
   }
 
@@ -89,7 +102,11 @@ export default function RecorderPanel({ transcript, onTranscript }: Props) {
           </button>
         ))}
       </div>
-      {recording && <p>Се снима… кажи го диктатот, па притисни Стоп.</p>}
+      {recording && (
+        <p>
+          Се снима… {elapsed} / {MAX_SECONDS} s. Кажи го диктатот, па притисни Стоп.
+        </p>
+      )}
       {busy && <p>Се транскрибира…</p>}
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       {source && transcript && (

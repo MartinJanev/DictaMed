@@ -12,6 +12,11 @@ from app.routers import transcribe as tr
 client = TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def fresh_rate_limit():
+    tr.LIVE_LIMIT.reset()
+
+
 def tone(seconds: int) -> bytes:
     out = Path(tempfile.mkdtemp()) / "t.webm"
     subprocess.run([tr._ffmpeg(), "-y", "-loglevel", "error", "-f", "lavfi",
@@ -43,8 +48,8 @@ def test_live(monkeypatch):
 def test_long_audio_is_chunked(monkeypatch):
     calls = []
     monkeypatch.setattr(tr, "whisper", lambda p: calls.append(p) or "дел")
-    r = client.post("/transcribe", files={"audio": ("a.webm", tone(65), "audio/webm")})
-    assert len(calls) == 3 and r.json()["transcript"] == "дел дел дел"
+    r = client.post("/transcribe", files={"audio": ("a.webm", tone(50), "audio/webm")})
+    assert len(calls) == 2 and r.json()["transcript"] == "дел дел"
 
 
 def test_gateway_down_falls_back_to_cache(monkeypatch):
@@ -67,3 +72,32 @@ def test_gateway_down_without_cache_is_502(monkeypatch):
 def test_empty_upload_is_400():
     r = client.post("/transcribe", files={"audio": ("a.webm", b"", "audio/webm")})
     assert r.status_code == 400
+
+
+# --- limits for the public link ---
+
+def test_audio_over_60_seconds_is_413(monkeypatch):
+    monkeypatch.setattr(tr, "whisper", lambda p: "не смее да се повика")
+    r = client.post("/transcribe", files={"audio": ("a.webm", tone(65), "audio/webm")})
+    assert r.status_code == 413 and "60" in r.json()["detail"]
+
+
+def test_audio_over_5_mb_is_413(monkeypatch):
+    monkeypatch.setattr(tr, "whisper", lambda p: "не смее да се повика")
+    r = client.post("/transcribe", files={"audio": ("a.wav", b"0" * (tr.MAX_BYTES + 1), "audio/wav")})
+    assert r.status_code == 413
+
+
+def test_live_rate_limit_per_ip(monkeypatch):
+    monkeypatch.setattr(tr, "whisper", lambda p: "ок")
+    monkeypatch.setattr(tr.LIVE_LIMIT, "limit", 2)
+    audio, ip_a, ip_b = tone(1), {"X-Forwarded-For": "1.1.1.1"}, {"X-Forwarded-For": "2.2.2.2"}
+    send = lambda h: client.post("/transcribe", files={"audio": ("a.webm", audio, "audio/webm")}, headers=h)  # noqa: E731
+    assert [send(ip_a).status_code for _ in range(3)] == [200, 200, 429]
+    assert "Retry-After" in send(ip_a).headers
+    assert send(ip_b).status_code == 200  # another IP has its own budget
+
+
+def test_sample_buttons_are_not_rate_limited(monkeypatch):
+    monkeypatch.setattr(tr.LIVE_LIMIT, "limit", 0)
+    assert client.post("/transcribe", data={"sample_id": "DM_001"}).status_code == 200
