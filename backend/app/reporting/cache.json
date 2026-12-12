@@ -1,0 +1,77 @@
+{
+  "model": "qwen4-4",
+  "reports": {
+    "cbf90eac7da9e563d15778de02ef18d346bea1bae64c9cc14cbf581344400faa": {
+      "symptoms": [
+        "кашлица"
+      ],
+      "duration_days": 5,
+      "fever": false,
+      "temperature_c": null,
+      "spo2": 96,
+      "pulse_bpm": null,
+      "bp_systolic": null,
+      "bp_diastolic": null,
+      "allergies": [
+        "пеницилин"
+      ],
+      "medications": null,
+      "recommendations": null,
+      "follow_up_days": null,
+      "diagnosis": null,
+      "therapy": null
+    },
+    "4b96fcd02141e9c69bdbc48a0881bd1f4b6c5ec4e6ce0fd1d90c9f87f27c80ee": {
+      "symptoms": [
+        "болка во градите"
+      ],
+      "duration_days": 3,
+      "fever": false,
+      "temperature_c": null,
+      "spo2": 98,
+      "pulse_bpm": null,
+      "bp_systolic": null,
+      "bp_diastolic": null,
+      "allergies": [
+        "аспирин"
+      ],
+      "medications": [
+        {
+          "name": "бисопролол",
+          "dose": 5.0,
+          "unit": "mg",
+          "frequency": null
+        }
+      ],
+      "recommendations": null,
+      "follow_up_days": null,
+      "diagnosis": null,
+      "therapy": "бисопролол 5 mg"
+    },
+    "e65c774dc05919a569538008ff10454f3a87e964389a8b0f9a54a3e9e8d9bb16": {
+      "symptoms": [
+        "главоболка"
+      ],
+      "duration_days": 2,
+      "fever": true,
+      "temperature_c": null,
+      "spo2": null,
+      "pulse_bpm": null,
+      "bp_systolic": null,
+      "bp_diastolic": null,
+      "allergies": [],
+      "medications": [
+        {
+          "name": "парацетамол",
+          "dose": 500.0,
+          "unit": "mg",
+          "frequency": null
+        }
+      ],
+      "recommendations": null,
+      "follow_up_days": null,
+      "diagnosis": "вирусна инфекција",
+      "therapy": "парацетамол 500 mg"
+    }
+  }
+}
