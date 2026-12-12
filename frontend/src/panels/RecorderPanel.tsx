@@ -1,6 +1,7 @@
 // OWNER: Member 1 (Lamp)
 import { useEffect, useRef, useState } from "react";
 import type { Sample, Transcript, TranscriptSource } from "../api";
+import { HIDDEN, piiSpans } from "../pii";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const MAX_SECONDS = 300; // backend answers 413 beyond this (routers/transcribe.py)
@@ -43,6 +44,7 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
   const [elapsed, setElapsed] = useState(0);
   const timer = useRef<number | null>(null);
   const marked = useRef<HTMLElement | null>(null);
+  const [showPii, setShowPii] = useState(false); // identifiers hidden by default, on screen only
 
   // A clicked fact far below the transcript: bring its evidence into view.
   useEffect(() => {
@@ -149,19 +151,20 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
         <div className="dm-rec-text">
         <div className="dm-transcript-label">
           <span>Транскрипт</span>
-          {highlight && <small className="dm-chip">Означен доказ</small>}
+          <span className="dm-transcript-tools">
+            {highlight && <small className="dm-chip">Означен доказ</small>}
+            {transcript && piiSpans(transcript).length > 0 && (
+              <button type="button" className="dm-link" onClick={() => setShowPii((v) => !v)}>
+                {showPii ? "Скриј лични податоци" : "Прикажи лични податоци"}
+              </button>
+            )}
+          </span>
         </div>
         <div className="dm-transcript" aria-live="polite">
           {!transcript ? (
             <span className="dm-hint">Транскриптот ќе се појави тука по снимањето или по избор на пробен диктат.</span>
-          ) : highlight && highlight[0] < highlight[1] && highlight[1] <= transcript.length ? (
-            <>
-              {transcript.slice(0, highlight[0])}
-              <mark ref={marked}>{transcript.slice(highlight[0], highlight[1])}</mark>
-              {transcript.slice(highlight[1])}
-            </>
           ) : (
-            transcript
+            renderTranscript(transcript, highlight, showPii ? [] : piiSpans(transcript), marked)
           )}
         </div>
         </div>
@@ -170,4 +173,23 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
       </div>
     </section>
   );
+}
+
+// Cut the transcript at the evidence span and at hidden identifiers; offsets stay those of the original text.
+function renderTranscript(text: string, highlight: Span | null, hidden: Span[],
+                          marked: { current: HTMLElement | null }) {
+  const hl = highlight && highlight[0] < highlight[1] && highlight[1] <= text.length ? highlight : null;
+  const cuts = new Set([0, text.length, ...(hl ?? []), ...hidden.flat()]);
+  const points = [...cuts].sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [a, b] = [points[i], points[i + 1]];
+    const isHidden = hidden.some(([x, y]) => a >= x && b <= y);
+    const piece = isHidden ? <span className="dm-pii" title="Личен податок, скриен на екранот">{HIDDEN}</span>
+                           : text.slice(a, b);
+    const inHl = hl && a >= hl[0] && b <= hl[1];
+    out.push(inHl ? <mark key={a} ref={a === hl![0] ? (el) => { marked.current = el; } : undefined}>{piece}</mark>
+                  : <span key={a}>{piece}</span>);
+  }
+  return out;
 }

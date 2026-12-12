@@ -466,3 +466,23 @@ def test_one_flag_per_left_out_recommendation_sentence():  # two rules, one sent
     fields = [f["field"] for f in client.post("/verify", json={"transcript": t, "report": {
         **dict.fromkeys(Report.model_fields), "recommendations": ["одмор"]}}).json()["facts"]]
     assert fields.count("recommendations") == 1
+
+
+def test_docx_hides_patient_identifiers_in_transcript_and_evidence():
+    from io import BytesIO
+
+    from docx import Document
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    c = TestClient(app)
+    t = "Пациентот Марко Петровски, ЕМБГ 0101980450012, има болка во градите три дена."
+    report = {**dict.fromkeys(Report.model_fields), "symptoms": ["болка во градите"], "duration_days": 3}
+    facts = c.post("/verify", json={"transcript": t, "report": report}).json()["facts"]
+    r = c.post("/export", json={"transcript": t, "report": report, "facts": facts, "source": "live", "doctor": "Демо"})
+    assert r.status_code == 200
+    doc = Document(BytesIO(r.content))
+    text = "\n".join(p.text for p in doc.paragraphs) + "\n".join(
+        cell.text for table in doc.tables for row in table.rows for cell in row.cells)
+    assert "0101980450012" not in text and "Петровски" not in text and "болка во градите" in text

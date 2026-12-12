@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Response
 from rapidfuzz import fuzz, process
 
 from app.mk_numbers import merge_mixed
-from app.reporting.privacy import _NAME, _PATTERNS, _TAG
+from app.reporting.privacy import _NAME, _PATTERNS, _TAG, MaskedText
 from app.schema import ExportRequest, Fact, Status, VerifyRequest, VerifyResponse
 
 router = APIRouter()
@@ -470,6 +470,14 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
     return facts + missing(report, sents), injected is not None
 
 
+def _hide(text: str) -> str:
+    """Identifiers in the dictation -> tags, for the DOCX copy. Fails closed: unmaskable text is not written."""
+    try:
+        return MaskedText(text).apply_regex().text
+    except Exception:  # noqa: BLE001
+        return "[транскриптот не е вклучен: личните податоци не можеа безбедно да се скријат]"
+
+
 @router.post("/verify")
 def verify(body: VerifyRequest) -> VerifyResponse:
     facts, injected = check(body.transcript, body.report.model_dump(), body.inject_error)
@@ -535,10 +543,11 @@ def export(body: ExportRequest):
         row = table.add_row().cells
         row[0].text, row[1].text = f.field, f"{f.value} {f.unit or ''}".strip()
         row[2].text = f.status.value + (" (потврдено од доктор)" if f.status != Status.SUPPORTED else "")
-        row[3].text = f.evidence or f.reason or ""
+        row[3].text = _hide(f.evidence) if f.evidence else (f.reason or "")
 
-    doc.add_heading("Транскрипт", 1)
-    doc.add_paragraph(body.transcript)
+    # Patient identity belongs to the hospital record (e.g. Мој Термин), not to the dictation copy in this file.
+    doc.add_heading("Транскрипт (личните податоци се скриени)", 1)
+    doc.add_paragraph(_hide(body.transcript))
     doc.sections[0].footer.paragraphs[0].text = f"{report_id} · SHA-256: {digest}"
 
     buf = io.BytesIO()

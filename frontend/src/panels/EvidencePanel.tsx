@@ -2,6 +2,7 @@
 // App.tsx re-runs /verify after every report edit; confirmations reset with each new set of facts.
 import { useEffect, useState } from "react";
 import type { Fact, Report, Status, TranscriptSource } from "../api";
+import { maskText } from "../pii";
 import "./EvidencePanel.css";
 
 // Display only: plain Macedonian labels; the status codes stay in the data and the title attribute.
@@ -143,7 +144,7 @@ export default function EvidencePanel({
                 <span className="dm-fact-value">{show(f.value)}{f.unit && ` ${f.unit}`}</span>
                 <span className={"dm-badge st-" + f.status} title={f.status}>{STATUS[f.status]}</span>
               </div>
-              {f.evidence && <div className="dm-fact-evidence">„{f.evidence}“</div>}
+              {f.evidence && <div className="dm-fact-evidence">„{maskText(f.evidence)}“</div>}
               {f.reason && f.status !== "SUPPORTED" && (
                 <div className={"dm-fact-reason dm-reason-" + f.status}>{f.reason}</div>
               )}

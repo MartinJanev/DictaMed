@@ -160,3 +160,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dm-rec-grid .dm-transcript-label { margin-top: 0; }
 .dm-rec-grid .dm-transcript { min-height: 120px; }
 @media (max-width: 1000px) { .dm-rec-grid { grid-template-columns: 1fr; } }
+
+.dm-transcript-tools { display: flex; align-items: center; gap: 10px; }
+.dm-link { border: 0; background: none; padding: 0; color: var(--dm-blue); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.dm-pii { background: var(--dm-grey-bg); color: var(--dm-muted); border-radius: 4px; padding: 0 4px; font-size: .9em; }
