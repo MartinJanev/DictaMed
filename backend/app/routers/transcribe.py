@@ -10,7 +10,7 @@ Response: Transcript {transcript, source}
                      - always for a sample button without audio (the jury never waits in the gateway queue)
                      - as a fallback when the gateway fails and a sample_id was sent
 
-Limits (public link, shared team key): audio at most 5 MB -> 413 (no length limit; MAX_AUDIO_SECONDS > 0 sets one);
+Limits (public link, shared team key): audio at most 5 MB and 300 s -> 413 (5 MB of Opus holds over an hour);
 live transcriptions per IP (5/min) -> 429 with Retry-After; one Whisper call at a time, a caller
 waiting over 45 s gets 503 (or the cache). Sample buttons are not rate limited.
 """
@@ -38,7 +38,8 @@ ASR_MODEL = os.environ.get("ASR_MODEL", "whisper")
 WINDOW_S = 30   # Whisper listens in 30 s windows
 CHUNK_S = 28
 MAX_BYTES = int(os.environ.get("MAX_AUDIO_BYTES", 5 * 1024 * 1024))
-MAX_SECONDS = int(os.environ.get("MAX_AUDIO_SECONDS", 0))  # 0 = no length limit; long audio is chunked
+# Always finite: one request holds the single Whisper slot for all its chunks (300 s = 11 calls).
+MAX_SECONDS = int(os.environ.get("MAX_AUDIO_SECONDS", 300))
 LIVE_LIMIT = RateLimit(int(os.environ.get("TRANSCRIBE_PER_MINUTE", 5)), 60)
 # One Whisper call at a time per process (the team key is shared). In memory: RepoRun runs one
 # container with one uvicorn worker; more workers would each get their own semaphore.
@@ -74,8 +75,7 @@ def _ffmpeg() -> str:
 
 def _to_wav(src: Path, dst: Path) -> float:
     # -t: decode at most just past the limit, so a small file with hours of audio costs nothing
-    limit = ["-t", str(MAX_SECONDS + 1)] if MAX_SECONDS > 0 else []
-    subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(src), *limit,
+    subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(src), "-t", str(MAX_SECONDS + 1),
                     "-ar", "16000", "-ac", "1", "-sample_fmt", "s16", str(dst)], check=True)
     with wave.open(str(dst)) as w:
         return w.getnframes() / w.getframerate()
@@ -105,7 +105,7 @@ def transcribe_audio(data: bytes, filename: str) -> str:
         src.write_bytes(data)
         wav = tmp / "audio.wav"
         duration = _to_wav(src, wav)
-        if 0 < MAX_SECONDS < duration:
+        if duration > MAX_SECONDS:
             raise AudioTooLong
         if not WHISPER_SLOT.acquire(timeout=WHISPER_WAIT_S):
             raise WhisperBusy
