@@ -1,0 +1,51 @@
+// SHARED: owns pipeline state and calls the endpoints in order 1 -> 2 -> 3.
+import { useEffect, useState } from "react";
+import { post, type Fact, type Report } from "./api";
+import RecorderPanel from "./panels/RecorderPanel";
+import ReportPanel from "./panels/ReportPanel";
+import EvidencePanel from "./panels/EvidencePanel";
+
+export default function App() {
+  const [transcript, setTranscript] = useState("");
+  const [report, setReport] = useState<Report | null>(null);
+  const [facts, setFacts] = useState<Fact[]>([]);
+  const [injectError, setInjectError] = useState(false);
+  const [error, setError] = useState("");
+
+  async function onTranscript(t: string) {
+    setTranscript(t);
+    setReport(null);
+    setFacts([]);
+    try {
+      setReport(await post<Report>("/report", { transcript: t }));
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  // Re-verify whenever the report is (re)generated, edited, or the inject toggle flips.
+  useEffect(() => {
+    if (!report) return;
+    post<{ facts: Fact[] }>("/verify", { transcript, report, inject_error: injectError })
+      .then((r) => setFacts(r.facts))
+      .catch((e) => setError(String(e)));
+  }, [transcript, report, injectError]);
+
+  return (
+    <main style={{ fontFamily: "system-ui", padding: 16 }}>
+      <h1>ДиктаМед Guard</h1>
+      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+        <RecorderPanel transcript={transcript} onTranscript={onTranscript} />
+        <ReportPanel report={report} onChange={setReport} />
+        <EvidencePanel
+          transcript={transcript}
+          report={report}
+          facts={facts}
+          injectError={injectError}
+          onInjectError={setInjectError}
+        />
+      </div>
+    </main>
+  );
+}

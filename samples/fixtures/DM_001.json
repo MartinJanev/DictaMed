@@ -1,0 +1,18 @@
+{
+  "id": "DM_001",
+  "language": "mk",
+  "specialty": "pulmonology",
+  "synthetic": true,
+  "audio": "DM_001.wav",
+  "reference_transcript": "Пациентот има кашлица пет дена, нема температура. Сатурација 96 проценти. Алергија на пеницилин.",
+  "gold_report": {
+    "symptoms": ["кашлица"],
+    "duration_days": 5,
+    "fever": false,
+    "spo2": 96,
+    "allergies": ["пеницилин"],
+    "diagnosis": null,
+    "therapy": null
+  },
+  "critical_facts": ["кашлица", "5 дена", "нема температура", "SpO2 96%", "алергија на пеницилин"]
+}

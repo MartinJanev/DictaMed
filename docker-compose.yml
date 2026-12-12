@@ -1,0 +1,7 @@
+services:
+  app:
+    build: .
+    cpus: 1.5
+    mem_limit: 1g
+    environment:
+      VEZILKA_API_KEY: ${VEZILKA_API_KEY}  # set in RepoRun env values, never in Git

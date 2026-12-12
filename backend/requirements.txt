@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+pydantic
+openai
+rapidfuzz
+python-docx
+pytest
+httpx
