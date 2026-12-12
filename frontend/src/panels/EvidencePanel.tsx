@@ -29,7 +29,22 @@ const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитн
 export default function EvidencePanel({
   transcript, report, facts, transcriptSource = "live", injectError, onInjectError, doctorProfile, onSelect,
 }: Props) {
-  const [doctor, setDoctor] = useState("");
+  // Fill-in-the-blanks with demo defaults, so the export works at once; the doctor overwrites any blank.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const [signerFields, setSignerFields] = useState({
+    name: "д-р Демо Лекар",
+    site: "Демо клиника, општа медицина",
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+  });
+  const setField = (k: keyof typeof signerFields) => (e: { target: { value: string } }) =>
+    setSignerFields((f) => ({ ...f, [k]: e.target.value }));
+  const [y, mo, d] = signerFields.date.split("-");
+  const doctor = signerFields.name.trim()
+    ? [signerFields.name.trim(), signerFields.site.trim(),
+       signerFields.date ? `Термин: ${d}.${mo}.${y} ${signerFields.time}`.trim() : ""].filter(Boolean).join("\n")
+    : "";
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const [sha, setSha] = useState("");
   const [reportId, setReportId] = useState("");
@@ -121,11 +136,44 @@ export default function EvidencePanel({
       </ul>
       {doctorProfile
         ? <p className="dm-signer">{doctorProfile}</p>
-        : <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />}
+        : (
+          <fieldset style={{ border: "1px solid #ccd", borderRadius: 6, padding: "6px 8px" }}>
+            <legend><small>Лекар и термин (се пишува во DOCX)</small></legend>
+            <label style={{ display: "block" }}><small>Лекар</small>
+              <input style={{ display: "block", width: "100%", boxSizing: "border-box" }} value={signerFields.name} onChange={setField("name")} placeholder="д-р Име Презиме" />
+            </label>
+            <label style={{ display: "block" }}><small>Установа, одделение</small>
+              <input style={{ display: "block", width: "100%", boxSizing: "border-box" }} value={signerFields.site} onChange={setField("site")} placeholder="Установа, одделение" />
+            </label>
+            <label style={{ display: "inline-block", marginRight: 8 }}><small>Датум на термин</small>
+              <input type="date" style={{ display: "block" }} value={signerFields.date} onChange={setField("date")} />
+            </label>
+            <label style={{ display: "inline-block" }}><small>Час</small>
+              <input type="time" style={{ display: "block" }} value={signerFields.time} onChange={setField("time")} />
+            </label>
+          </fieldset>
+        )}
+      {pending > 0 && (
+        // One click instead of N; still the doctor's explicit act, never automatic. Each field stays listed above.
+        <button type="button" onClick={() => setAcknowledged(facts.filter((f) => f.status !== "SUPPORTED").map((f) => f.field))}>
+          ☑ Ги прочитав и потврдувам сите означени полиња ({pending})
+        </button>
+      )}
       <button className="dm-approve" disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
         Одобри и извези DOCX
       </button>
-      {pending > 0 && <p><small>Потврди ги означените полиња ({pending}) пред извоз.</small></p>}
+      {(() => {
+        // Say why the button is disabled: a silent grey button looks broken.
+        const why = [
+          !report && "нема извештај: кликнете „Пример: …“ или снимете диктат",
+          report && empty && "извештајот е празен",
+          report && !signer.trim() && "внесете име на лекар",
+          pending > 0 && `штиклирајте „Потврдувам“ кај означените полиња (${pending})`,
+        ].filter(Boolean);
+        return why.length > 0 && (
+          <p style={{ color: "#8a5a00" }}><small>За извоз: {why.join("; ")}.</small></p>
+        );
+      })()}
       {error && <p role="alert" className="dm-error">{error}</p>}
       {sha && <footer><small>Број на извештај: <code>{reportId}</code> · SHA-256: <code>{sha}</code></small></footer>}
     </section>

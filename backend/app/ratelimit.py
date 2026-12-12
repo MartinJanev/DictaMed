@@ -1,15 +1,26 @@
 # SHARED: per-IP rate limiting. In memory: RepoRun runs one container, so one process holds the counts.
+import os
 import time
 from collections import defaultdict, deque
 from threading import Lock
 
 from fastapi import HTTPException, Request
 
+# Proxies we trust in front of the app: RepoRun's Traefik ingress = 1. Each one appends the address it saw
+# to X-Forwarded-For, so only the last TRUSTED_PROXY_HOPS entries are real; everything to their left
+# was written by the client and can be anything.
+TRUSTED_PROXY_HOPS = int(os.environ.get("TRUSTED_PROXY_HOPS", 1))
+
 
 def client_ip(request: Request) -> str:
-    """First X-Forwarded-For hop (RepoRun's ingress sets it), else the socket address."""
-    fwd = request.headers.get("x-forwarded-for", "")
-    return fwd.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+    """The address our own proxy saw: the TRUSTED_PROXY_HOPS-th X-Forwarded-For entry from the right.
+
+    Never the first entry: a client sending "X-Forwarded-For: 1.2.3.4" would get a fresh limit per request.
+    Without the header (local run, tests) -> the socket address."""
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    if hops and TRUSTED_PROXY_HOPS > 0:
+        return hops[-min(TRUSTED_PROXY_HOPS, len(hops))]
+    return request.client.host if request.client else "unknown"
 
 
 class RateLimit:
