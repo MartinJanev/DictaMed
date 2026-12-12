@@ -465,7 +465,8 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
             facts += left_out(field, report[field], pattern, said)
     if report.get("recommendations"):
         covered = list(report["recommendations"]) + ([report["therapy"]] if report.get("therapy") else [])
-        facts += left_out_recommendations(covered, said)
+        flagged = {f.span for f in facts if f.field == "recommendations"}  # left_out() saw the referral: one flag
+        facts += [f for f in left_out_recommendations(covered, said) if f.span not in flagged]
     return facts + missing(report, sents), injected is not None
 
 
