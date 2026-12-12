@@ -4,7 +4,7 @@
 import hashlib
 import io
 import re
-from datetime import date
+from datetime import datetime, timezone
 
 from docx import Document
 from fastapi import APIRouter, HTTPException, Response
@@ -405,10 +405,13 @@ def export(body: ExportRequest):
     approved = body.model_copy(update={"facts": facts})
     # Hash the approved data, not the .docx bytes: python-docx stamps timestamps, so those change every export.
     digest = hashlib.sha256(approved.model_dump_json().encode()).hexdigest()
+    now = datetime.now(timezone.utc)
+    report_id = f"DM-{now:%Y%m%d}-{digest[:8]}"  # from the hash: no counter, no storage; same data, same day -> same ID
 
     doc = Document()
     doc.add_heading("ДиктаМед Guard — медицински извештај", 0)
-    doc.add_paragraph(f"Одобрил: {body.doctor}\nДатум: {date.today().isoformat()}")
+    doc.add_paragraph(f"Број на извештај: {report_id}\nОдобрил: {body.doctor}\n"
+                      f"Одобрено: {now:%Y-%m-%d %H:%M} UTC (времето не е во SHA-256, податоците се)")
     if body.source == "injected":
         doc.add_paragraph("ВНИМАНИЕ: содржи симулирана грешка (демо).")
     elif body.source == "cached":
@@ -426,12 +429,12 @@ def export(body: ExportRequest):
 
     doc.add_heading("Транскрипт", 1)
     doc.add_paragraph(body.transcript)
-    doc.sections[0].footer.paragraphs[0].text = f"SHA-256: {digest}"
+    doc.sections[0].footer.paragraphs[0].text = f"{report_id} · SHA-256: {digest}"
 
     buf = io.BytesIO()
     doc.save(buf)
     return Response(
         buf.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": "attachment; filename=izvestaj.docx", "X-SHA256": digest},
+        headers={"Content-Disposition": "attachment; filename=izvestaj.docx", "X-SHA256": digest, "X-Report-Id": report_id},
     )

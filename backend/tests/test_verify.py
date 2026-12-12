@@ -200,6 +200,9 @@ def test_export_docx_with_stable_hash():
     assert r1.content[:2] == b"PK"  # docx is a zip
     assert re.fullmatch(r"[0-9a-f]{64}", r1.headers["x-sha256"])
     assert r1.headers["x-sha256"] == r2.headers["x-sha256"]
+    rid = r1.headers["x-report-id"]
+    assert re.fullmatch(r"DM-\d{8}-[0-9a-f]{8}", rid) and rid.endswith(r1.headers["x-sha256"][:8])
+    assert rid == r2.headers["x-report-id"]  # same approved data -> same report number
 
 
 def test_export_unconfirmed_contradicted_409():
