@@ -8,8 +8,9 @@ from datetime import date
 
 from docx import Document
 from fastapi import APIRouter, HTTPException, Response
-from rapidfuzz import fuzz
+from rapidfuzz import fuzz, process
 
+from app.mk_numbers import merge_mixed
 from app.schema import ExportRequest, Fact, Status, VerifyRequest, VerifyResponse
 
 router = APIRouter()
@@ -79,8 +80,12 @@ def flatten(report: dict) -> list[tuple[str, object]]:
 
 
 def normalise(text: str) -> str:
-    """Lowercase, number words -> digits, units -> mg / %."""
+    """Lowercase, number words -> digits, units -> mg / %.
+
+    Whisper MK also mixes the two: "90 и 6%" (= 96) and "30 и 8,5" (= 38,5); merge_mixed joins them.
+    """
     t = NUM_RUN.sub(lambda m: str(sum(NUM[w] for w in re.findall(r"\w+", m[0]) if w in NUM)), text.lower())
+    t = merge_mixed(t)
     for pat, unit in UNITS:
         t = re.sub(pat, unit, t)
     return t
@@ -111,6 +116,23 @@ def negated(norm: str, pattern: str) -> bool:
 def same_word(term: str, token: str) -> bool:
     """Exact, or same stem for longer words (пеницилин ~ пеницилинот, градите ~ гради)."""
     return term == token or (len(term) > 3 and token.startswith(term[:max(4, len(term) - 2)]))
+
+
+def suspect_drug(value: str) -> tuple[str, str] | None:
+    """A drug name ASR probably broke: "би сопролол" -> бисопролол, or a near miss of a known drug.
+
+    -> (what was written, the known drug it resembles). Flags only; the doctor decides.
+    """
+    words = re.findall(r"[а-шѓќѕјљњџ]+", value.lower())
+    known = lambda w: any(same_word(d, w) for d in DRUGS)  # noqa: E731
+    cands = [(f"{a} {b}", a + b) for a, b in zip(words, words[1:]) if not known(a) and not known(b)]
+    cands += [(w, w) for w in words if len(w) > 4 and not known(w)]  # split names first, then near misses
+    for said, joined in cands:
+        if joined in DRUGS:
+            return said, joined
+        if m := process.extractOne(joined, DRUGS, scorer=fuzz.ratio, score_cutoff=85):
+            return said, m[0]
+    return None
 
 
 def num(x) -> float:
@@ -173,6 +195,9 @@ def check_entity(field, value, sents) -> Fact:
     if terms and hits == len(terms):
         if base == "symptoms" and negated(s[3], re.escape(terms[0][:max(4, len(terms[0]) - 2)])):
             return fact(field, value, Status.CONTRADICTED, s, "негирано во транскриптот")
+        if base == "therapy" and (sus := suspect_drug(str(value))):
+            return fact(field, value, Status.REVIEW_REQUIRED, s,
+                        f"„{sus[0]}“ не е познат лек, можна грешка при препознавање: „{sus[1]}“?")
         return fact(field, value, Status.SUPPORTED, s)
     if anchor:  # the field is dictated, but with a different entity (пеницилин -> аспирин)
         return fact(field, value, Status.CONTRADICTED, anchor, "транскриптот вели друго")
@@ -225,7 +250,10 @@ def missing(report: dict, sents) -> list[Fact]:
     patterns = {f: p for f, (_, p, _, _) in NUMERIC.items()} | ANCHOR
     for field, pattern in patterns.items():
         if report.get(field) is None and (s := find(sents, pattern)):
-            out.append(fact(field, None, Status.MISSING, s, "во транскриптот, а не во извештајот"))
+            reason = "во транскриптот, а не во извештајот"
+            if field == "medications" and report.get("therapy"):  # dictated, but no known drug in it
+                reason = "терапијата е диктирана, но лекот не е препознаен; проверете го името"
+            out.append(fact(field, None, Status.MISSING, s, reason))
     return out
 
 
