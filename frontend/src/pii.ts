@@ -1,4 +1,4 @@
-// Display-only hiding of patient identifiers in the transcript and evidence quotes.
+// Display-only hiding of identifying numbers in the transcript and evidence quotes.
 // The server keeps the original text (evidence spans index it); masking for the model happens server-side.
 // ponytail: patterns for synthetic demos (ID numbers, phones, a name after „пациент…“/„име“), not a full PII detector.
 const PATTERNS = [
@@ -8,12 +8,9 @@ const PATTERNS = [
 const NAME = /(?:[Пп]ациент(?:от|ка(?:та)?)?|[Ии]ме(?: и презиме)?)\s*:?\s+((?:[А-ШЃЌЅЈЉЊЏ][а-шѓќѕјљњџ]+)(?:\s+[А-ШЃЌЅЈЉЊЏ][а-шѓќѕјљњџ]+){0,2})/g;
 
 export function piiSpans(text: string): [number, number][] {
+  // Only numbers that identify a person (ЕМБГ, phone). The name stays visible: it is also the report's „Пациент“.
   const spans: [number, number][] = [];
   for (const re of PATTERNS) for (const m of text.matchAll(re)) spans.push([m.index!, m.index! + m[0].length]);
-  for (const m of text.matchAll(NAME)) {
-    const start = m.index! + m[0].length - m[1].length;
-    spans.push([start, start + m[1].length]);
-  }
   spans.sort((a, b) => a[0] - b[0]);
   const merged: [number, number][] = [];
   for (const s of spans) {

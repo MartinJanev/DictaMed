@@ -155,7 +155,7 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
             {highlight && <small className="dm-chip">Означен доказ</small>}
             {transcript && piiSpans(transcript).length > 0 && (
               <button type="button" className="dm-link" onClick={() => setShowPii((v) => !v)}>
-                {showPii ? "Скриј лични податоци" : "Прикажи лични податоци"}
+                {showPii ? "Скриј ЕМБГ" : "Прикажи ЕМБГ"}
               </button>
             )}
           </span>
@@ -185,7 +185,7 @@ function renderTranscript(text: string, highlight: Span | null, hidden: Span[],
   for (let i = 0; i < points.length - 1; i++) {
     const [a, b] = [points[i], points[i + 1]];
     const isHidden = hidden.some(([x, y]) => a >= x && b <= y);
-    const piece = isHidden ? <span className="dm-pii" title="Личен податок, скриен на екранот">{HIDDEN}</span>
+    const piece = isHidden ? <span className="dm-pii" title="ЕМБГ или телефон, скриен на екранот">{HIDDEN}</span>
                            : text.slice(a, b);
     const inHl = hl && a >= hl[0] && b <= hl[1];
     out.push(inHl ? <mark key={a} ref={a === hl![0] ? (el) => { marked.current = el; } : undefined}>{piece}</mark>

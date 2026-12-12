@@ -37,7 +37,7 @@ export default function App() {
       setReportSource(r.source);
       setReport(r.report);
     } catch (e) {
-      setError(String(e));
+      setError(friendly(e));
     }
   }
 
@@ -49,7 +49,7 @@ export default function App() {
         setFacts(r.facts);
         setSelected(null); // a span from the old facts may point at a different sentence
       })
-      .catch((e) => setError(String(e)));
+      .catch((e) => setError(friendly(e)));
   }, [transcript, report, injectError]);
 
   const doctor = profile ? doctors.find((d) => d.id === profile.doctorId) : undefined;
@@ -103,4 +103,12 @@ export default function App() {
       </main>
     </>
   );
+}
+
+// The team key serves one model request at a time; say so instead of a raw "Error: …".
+function friendly(e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e);
+  if (/Во тек е друго барање|429/.test(text))
+    return "Моделот моментално обработува друго барање (едно по едно за тимот). Обидете се повторно за неколку секунди.";
+  return text;
 }
