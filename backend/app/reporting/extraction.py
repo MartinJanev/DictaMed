@@ -149,7 +149,7 @@ _DENIALS = {
 _NO_FEVER = (
     r"\b(?:афебрил[ае]н?|афебрилна|sine febre|сине фебре|нормална температура|"
     r"(?:без|нема|негира|не пријавува|не е покачена)(?: \w+ и)? "
-    r"(?:(?:покачена|висока|зголемена) )?(?:температура|треска))\b"
+    r"(?:(?:покач[еа]на|висока|зголемена) (?:телесна )?)?(?:температура|треска))\b"
 )
 
 
@@ -160,6 +160,12 @@ def _statements(text: str) -> str:
         for part in re.split(r"(?<=[!?;\n])|(?<!\d)\.|\.(?!\d)", text.casefold())
         if "?" not in part and not re.search(r"\bдали\b", part)
     )
+
+
+def _verbatim(value, transcript):
+    # The extraction copy is casefolded. Keep the dictated spelling when it appears unchanged.
+    m = re.search(re.escape(value), transcript, re.IGNORECASE)
+    return m[0] if m else value
 
 
 def rules(transcript: str) -> Draft:
@@ -220,7 +226,9 @@ def rules(transcript: str) -> Draft:
             # Match the team's day convention for evaluation. Keep exact wording in the evidence.
             factor = 7 if m[2].startswith("недел") else 30 if m[2].startswith("месец") else 1
             follow.append(int(m[1]) * factor)
-        m = re.search(r"\b(?:(?:покачена|зголемена|висока) )?температура\b|\bтреска\b", clause)
+        m = re.search(
+            r"\b(?:(?:покач[еа]на|зголемена|висока) (?:телесна )?)?температура\b|\bтреска\b", clause
+        )
         if m:
             if _negated(clause[: m.start()]) or "нормална температура" in clause:
                 fever.append(False)
@@ -235,9 +243,25 @@ def rules(transcript: str) -> Draft:
                 for x in re.split(r"\s+и\s+", m[1])
                 if re.fullmatch(r"[а-шѓќѕјљњџ]+", x.strip())
             )
+    recommended = []
+    previous = ""
+    for sentence in re.split(r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)", text):
+        # „Температура покачена. 38 степени Целзиусови“: the value may follow in the next sentence.
+        if re.search(r"\bтемпература", previous + " " + sentence):
+            for m in re.finditer(r"(?<![\d.])(\d{2}(?:\.\d+)?)\s+степени\b", sentence):
+                if 34 <= float(m[1]) <= 43 and not _negated(sentence[: m.start()]):
+                    temps.append(float(m[1]))
+        previous = sentence
+        m = re.search(r"\bпоследните (\d{1,3}) (?:ден|дена|денови)\b", sentence)
+        if m and not _negated(sentence[: m.start()]):
+            days.append(int(m[1]))
+        m = re.search(r"\bсе препорачува(?:ат)?\s*:?\s+(.+)", sentence)
+        if m and not _negated(sentence[: m.start()]) and "[" not in m[1]:
+            recommended.extend(x.strip() for x in re.split(r",|\s+и\s+", m[1]) if x.strip())
     stated = ". ".join(known)
     bp = _one(pressures)
     recommendation = _explicit(text, "препорака|препорачана е")
+    diagnosis = _explicit(text, "(?:работна )?дијагноза")
     return Draft(
         symptoms=_list(
             list(dict.fromkeys(symptoms)),
@@ -253,11 +277,14 @@ def rules(transcript: str) -> Draft:
         allergies=_list(list(dict.fromkeys(allergies)), re.search(_DENIALS["allergies"], stated)),
         medications=_list(meds, re.search(_DENIALS["medications"], stated)),
         recommendations=_list(
-            [recommendation] if recommendation else [],
+            [
+                _verbatim(x, transcript)
+                for x in ([recommendation] if recommendation else []) + recommended
+            ],
             re.search(_DENIALS["recommendations"], stated),
         ),
         follow_up_days=_one(follow),
-        diagnosis=_explicit(text, "дијагноза"),
+        diagnosis=_verbatim(diagnosis.split(",")[0], transcript) if diagnosis else None,
         therapy=_explicit(text, "терапија"),
     )
 
