@@ -1,19 +1,21 @@
 // SHARED: owns pipeline state and calls the endpoints in order 1 -> 2 -> 3.
 import { useEffect, useState } from "react";
-import { post, type Fact, type Report } from "./api";
+import { post, type Fact, type Report, type TranscriptSource } from "./api";
 import RecorderPanel from "./panels/RecorderPanel";
 import ReportPanel from "./panels/ReportPanel";
 import EvidencePanel from "./panels/EvidencePanel";
 
 export default function App() {
   const [transcript, setTranscript] = useState("");
+  const [transcriptSource, setTranscriptSource] = useState<TranscriptSource>("live");
   const [report, setReport] = useState<Report | null>(null);
   const [facts, setFacts] = useState<Fact[]>([]);
   const [injectError, setInjectError] = useState(false);
   const [error, setError] = useState("");
 
-  async function onTranscript(t: string) {
+  async function onTranscript(t: string, source: TranscriptSource = "live") {
     setTranscript(t);
+    setTranscriptSource(source);
     setReport(null);
     setFacts([]);
     try {
@@ -42,6 +44,7 @@ export default function App() {
           transcript={transcript}
           report={report}
           facts={facts}
+          transcriptSource={transcriptSource}
           injectError={injectError}
           onInjectError={setInjectError}
         />

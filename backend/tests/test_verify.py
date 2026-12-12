@@ -208,3 +208,35 @@ def test_export_unconfirmed_contradicted_409():
 
 def test_export_after_confirmation_ok():
     assert export(source="injected", acknowledged=["spo2"]).status_code == 200
+
+
+# --- real VEZILKA Whisper output (samples/cache): mixed numbers and split drug names ---
+
+def test_whisper_mixed_number_is_supported():
+    # Whisper MK wrote "90 и 6%" for 96% in the DM_001 demo sample
+    assert status(verify("Сатурација 90 и 6%.", spo2=96), "spo2") == "SUPPORTED"
+    assert status(verify("Сатурација 90 и 6%.", spo2=98), "spo2") == "CONTRADICTED"
+    assert status(verify("Температура 30 и 8,5 степени.", temperature_c=38.5), "temperature_c") == "SUPPORTED"
+
+
+def test_split_drug_name_needs_review():
+    # Whisper MK wrote "би сопролол" for бисопролол in the DM_002 demo sample
+    facts = verify("Терапија би сопролол 5 милиграми.", therapy="би сопролол 5 mg")
+    assert status(facts, "therapy") == "REVIEW_REQUIRED"
+    assert "бисопролол" in facts["therapy"]["reason"]
+    assert status(facts, "medications") == "MISSING"
+    assert "не е препознаен" in facts["medications"]["reason"]
+
+
+def test_known_drug_is_not_suspect():
+    assert status(verify("Терапија бисопролол 5 милиграми.", therapy="бисопролол 5 mg"), "therapy") == "SUPPORTED"
+    assert status(verify(AMOX, therapy="амоксицилин 500 mg два пати дневно"), "therapy") == "SUPPORTED"
+
+
+def test_cached_demo_samples_end_to_end():
+    """/transcribe cached output -> /verify with the gold report: nothing may be falsely flagged."""
+    for fx_id in ("DM_001", "DM_003"):
+        t = client.post("/transcribe", data={"sample_id": fx_id}).json()["transcript"]
+        facts = verify(t, **FX[fx_id]["gold_report"])
+        bad = {k: f["status"] for k, f in facts.items() if f["status"] in ("CONTRADICTED", "UNSUPPORTED")}
+        assert not bad, (fx_id, bad)

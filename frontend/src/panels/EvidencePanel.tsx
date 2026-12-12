@@ -1,7 +1,7 @@
 // OWNER: Member 3 (Martanac)
 // App.tsx re-runs /verify after every report edit; confirmations reset with each new set of facts.
 import { useEffect, useState } from "react";
-import type { Fact, Report, Status } from "../api";
+import type { Fact, Report, Status, TranscriptSource } from "../api";
 
 const COLOR: Record<Status, string> = {
   SUPPORTED: "green",
@@ -15,13 +15,14 @@ interface Props {
   transcript: string;
   report: Report | null;
   facts: Fact[];
+  transcriptSource?: TranscriptSource; // "cached" -> DOCX says "Извор: кеширан пример"
   injectError: boolean;
   onInjectError: (v: boolean) => void;
 }
 
 const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитно нема)" : String(v));
 
-export default function EvidencePanel({ transcript, report, facts, injectError, onInjectError }: Props) {
+export default function EvidencePanel({ transcript, report, facts, transcriptSource = "live", injectError, onInjectError }: Props) {
   const [doctor, setDoctor] = useState("");
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
   const [sha, setSha] = useState("");
@@ -40,7 +41,7 @@ export default function EvidencePanel({ transcript, report, facts, injectError, 
     const r = await fetch("/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : "live", doctor, acknowledged }),
+      body: JSON.stringify({ transcript, report, facts, source: injectError ? "injected" : transcriptSource, doctor, acknowledged }),
     });
     if (!r.ok) return setError(`/export: ${r.status} ${await r.text()}`);
     setSha(r.headers.get("X-SHA256") ?? "");
