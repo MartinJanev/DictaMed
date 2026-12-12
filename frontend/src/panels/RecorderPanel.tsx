@@ -25,7 +25,7 @@ interface Props {
   highlight?: Span | null; // evidence of the fact clicked in EvidencePanel; spans index the original transcript
   // `source` is optional so App.tsx can keep `(t: string) => void`; pass it on to label cached results.
   onTranscript: (t: string, source?: TranscriptSource) => void;
-  // The doctor corrects what Whisper misheard: no new draft, only a new check; the DOCX keeps the original.
+  // The doctor edits or types the transcript; after a pause the report is drafted again from it.
   onEdit?: (t: string) => void;
 }
 
@@ -36,7 +36,15 @@ async function postTranscribe(form: FormData): Promise<Transcript> {
 }
 
 export default function RecorderPanel({ transcript, highlight = null, onTranscript, onEdit }: Props) {
-  const [draft, setDraft] = useState<string | null>(null); // null: not editing
+  const [text, setText] = useState(transcript); // what is in the field; may run ahead of `transcript`
+  const [focused, setFocused] = useState(false); // editing: plain text; otherwise evidence and hidden ЕМБГ
+  useEffect(() => setText(transcript), [transcript]);
+  // Draft again 2 s after the last keystroke, not per key: the team key allows a few reports a minute.
+  useEffect(() => {
+    if (!onEdit || text === transcript || !text.trim()) return;
+    const id = setTimeout(() => onEdit(text), 2000);
+    return () => clearTimeout(id);
+  }, [text, transcript, onEdit]);
   const [samples, setSamples] = useState<Sample[]>([]);
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -156,9 +164,7 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
           <span>Транскрипт</span>
           <span className="dm-transcript-tools">
             {highlight && <small className="dm-chip">Означен доказ</small>}
-            {transcript && onEdit && draft === null && (
-              <button type="button" className="dm-link" onClick={() => setDraft(transcript)}>Уреди транскрипт</button>
-            )}
+            {text !== transcript && text.trim() && <small className="dm-chip">Извештајот ќе се ажурира…</small>}
             {transcript && piiSpans(transcript).length > 0 && (
               <button type="button" className="dm-link" onClick={() => setShowPii((v) => !v)}>
                 {showPii ? "Скриј ЕМБГ" : "Прикажи ЕМБГ"}
@@ -166,27 +172,23 @@ export default function RecorderPanel({ transcript, highlight = null, onTranscri
             )}
           </span>
         </div>
-        {draft !== null ? (
-          <div className="dm-transcript-edit">
-            <textarea className="dm-transcript" rows={6} value={draft} aria-label="Уреди транскрипт"
-                      onChange={(e) => setDraft(e.target.value)} />
-            <div className="dm-transcript-edit-bar">
-              <small className="dm-hint">Поправете само погрешно препознаени зборови. Оригиналот останува во DOCX.</small>
-              <span className="dm-transcript-edit-actions">
-                <button type="button" className="dm-btn" onClick={() => setDraft(null)}>Откажи</button>
-                <button type="button" className="dm-btn dm-btn-primary" disabled={!draft.trim()}
-                        onClick={() => { onEdit?.(draft.trim()); setDraft(null); }}>Зачувај</button>
-              </span>
-            </div>
-          </div>
+        {focused || !text || !onEdit ? (
+          <textarea className="dm-transcript dm-transcript-input" rows={6} value={text} autoFocus={focused}
+                    aria-label="Транскрипт" readOnly={!onEdit}
+                    placeholder="Снимете диктат, изберете пробен диктат или внесете го текстот тука."
+                    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+                    onChange={(e) => setText(e.target.value)} />
         ) : (
-        <div className="dm-transcript" aria-live="polite">
-          {!transcript ? (
-            <span className="dm-hint">Транскриптот ќе се појави тука по снимањето или по избор на пробен диктат.</span>
-          ) : (
-            renderTranscript(transcript, highlight, showPii ? [] : piiSpans(transcript), marked)
-          )}
-        </div>
+          <div className="dm-transcript dm-transcript-input" aria-live="polite" role="textbox" tabIndex={0}
+               title="Кликнете за промена" onClick={() => setFocused(true)} onFocus={() => setFocused(true)}>
+            {renderTranscript(text, text === transcript ? highlight : null,
+                              showPii || text !== transcript ? [] : piiSpans(text), marked)}
+          </div>
+        )}
+        {onEdit && (
+          <small className="dm-hint">
+            Текстот може да се менува во секое време; по пауза од 2 секунди извештајот се прави повторно.
+          </small>
         )}
         </div>
         </div>

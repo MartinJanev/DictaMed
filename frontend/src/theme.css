@@ -201,3 +201,5 @@ img, video, canvas, pre, table { max-width: 100%; }
 .dm-transcript-edit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .dm-transcript-edit-bar .dm-hint { flex: 1 1 220px; margin: 0; }
 .dm-transcript-edit-actions { display: flex; gap: 8px; margin-left: auto; }
+.dm-transcript-input { width: 100%; min-height: 140px; cursor: text; }
+textarea.dm-transcript-input { resize: vertical; font: inherit; line-height: 1.6; }

@@ -1,5 +1,5 @@
 // SHARED: owns pipeline state and calls the endpoints in order 1 -> 2 -> 3.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { post, type Fact, type Report, type TranscriptSource } from "./api";
 import RecorderPanel from "./panels/RecorderPanel";
 import ReportPanel from "./panels/ReportPanel";
@@ -23,7 +23,10 @@ export default function App() {
 
   const [patient, setPatient] = useState(""); // shown at the top of the report; prefilled from the dictation
 
+  const latest = useRef(0); // only the newest report request may land: edits can overtake each other
+
   async function onTranscript(t: string, source: TranscriptSource = "live") {
+    const id = ++latest.current;
     setPatient(patientName(t) ?? "");
     setTranscript(t);
     setAsrTranscript(t);
@@ -34,10 +37,29 @@ export default function App() {
     setFacts([]);
     try {
       const r = await loadReport(t); // body + X-Report-Source (live / cached / rules)
+      if (id !== latest.current) return;
       setReportSource(r.source);
       setReport(r.report);
     } catch (e) {
       setError(friendly(e));
+    }
+  }
+
+  // The doctor changed the text: draft the report again from it. The old report stays until the new one
+  // arrives; the DOCX annex keeps what Whisper wrote (asrTranscript), or the typed text if there was none.
+  async function onEditTranscript(t: string) {
+    const id = ++latest.current;
+    setTranscript(t);
+    setAsrTranscript((a) => a || t);
+    setSelected(null);
+    setError("");
+    try {
+      const r = await loadReport(t);
+      if (id !== latest.current) return;
+      setReportSource(r.source);
+      setReport(r.report);
+    } catch (e) {
+      if (id === latest.current) setError(friendly(e));
     }
   }
 
@@ -82,7 +104,7 @@ export default function App() {
         </div>
         {error && <p role="alert" className="dm-alert">{error}</p>}
         <RecorderPanel transcript={transcript} highlight={selected} onTranscript={onTranscript}
-                       onEdit={(t) => { setTranscript(t); setSelected(null); }} />
+                       onEdit={onEditTranscript} />
         <DocumentPanel report={report} patient={patient} />
         <div className="dm-workspace">
           <ReportPanel patient={patient} onPatient={setPatient} report={report} source={reportSource} transcript={transcript} onChange={setReport} />
