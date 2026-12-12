@@ -1,0 +1,51 @@
+{
+ "source": "rules",
+ "why": "ValueError: Неусогласена вредност.",
+ "report": {
+  "symptoms": [
+   "замор"
+  ],
+  "duration_days": null,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": [],
+  "medications": null,
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": "хипотироидизам",
+  "therapy": "левотироксин 50 mcg наутро на празен стомак"
+ },
+ "qwen": {
+  "symptoms": [
+   "замор",
+   "зголемување на тежината",
+   "чувство на студ"
+  ],
+  "duration_days": 90,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": [],
+  "medications": [
+   {
+    "name": "левотироксин",
+    "dose": 50.0,
+    "unit": "mcg",
+    "frequency": "наутро на празен стомак"
+   }
+  ],
+  "recommendations": [
+   "контрола со TSH за 6 недели"
+  ],
+  "follow_up_days": 42,
+  "diagnosis": "хипотироидизам",
+  "therapy": "левотироксин 50 mcg наутро на празен стомак"
+ }
+}

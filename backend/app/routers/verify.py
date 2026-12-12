@@ -4,7 +4,7 @@
 import hashlib
 import io
 import re
-from datetime import date
+from datetime import datetime, timezone
 
 from docx import Document
 from fastapi import APIRouter, HTTPException, Response
@@ -33,7 +33,29 @@ DOSE = re.compile(rf"\b({N})\s*(mg|mcg|g|ml|iu)\b")
 # ponytail: small dictionary, extend per specialty as DictaMed-MK grows.
 DRUGS = ["пеницилин", "амоксицилин", "азитромицин", "цефтриаксон", "аспирин", "бисопролол", "метопролол",
          "амлодипин", "лизиноприл", "аторвастатин", "варфарин", "клопидогрел", "парацетамол", "ибупрофен",
-         "диклофенак", "трамадол", "метформин", "инсулин", "омепразол", "пантопразол", "салбутамол"]
+         "диклофенак", "трамадол", "метформин", "инсулин", "омепразол", "пантопразол", "салбутамол",
+         "ацетилцистеин", "левотироксин", "метоклопрамид", "нитрофурантоин", "суматриптан", "фуросемид"]
+
+# Latin a doctor may dictate, in Latin script or as Whisper writes it in Cyrillic -> the Macedonian word the rules use.
+# ponytail: a dictionary (every drug in DRUGS + the terms in eval/latin/), not general Latin support; extend per specialty.
+LATIN_DRUGS = dict(zip(
+    ["penicillin", "amoxicillin", "azithromycin", "ceftriaxon", "aspirin", "bisoprolol", "metoprolol", "amlodipin",
+     "lisinopril", "atorvastatin", "warfarin", "clopidogrel", "paracetamol", "ibuprofen", "diclofenac", "tramadol",
+     "metformin", "insulin", "omeprazol", "pantoprazol", "salbutamol", "acetylcystein", "levothyroxin",
+     "metoclopramid", "nitrofurantoin", "sumatriptan", "furosemid"], DRUGS))
+LATIN = [(rf"\b{lat}\w*", cyr) for lat, cyr in LATIN_DRUGS.items()] + [
+    (r"\b(?:sine\s+febre|сине\s+фебре)\b", "без температура"),
+    (r"\b(?:status\s+febrilis|статус\s+фебрилис)\b", "фебрилен"),
+    (r"\b(?:sine|сине)\b", "без"),
+    (r"\b(?:bronchitis\s+acuta|бронхитис\s+акута)\b", "акутен бронхитис"),
+    (r"\b(?:tonsillitis\s+acuta|тонзилитис\s+акута)\b", "акутен тонзилитис"),
+    (r"\b(?:fibrillatio\s+atriorum|фибрилацио\s+атриорум)\b", "атријална фибрилација"),
+    (r"\b(?:pneumonia|пнеумонија)\b", "пневмонија"),
+    (r"\b(?:palpitationes|палпитационес)\b", "палпитации"),
+    (r"\b(?:dolor\s+thoracis|долор\s+торацис)\b", "болка во градите"),
+    (r"\b(?:per\s+os|пер\s+ос)\b", "орално"),
+    (r"\b(?:tbl|тбл)\b\.?", "таблета"),
+]
 
 
 def param(keyword: str, number: str, unit: str) -> str:
@@ -95,9 +117,12 @@ def normalise(text: str) -> str:
     """
     t = NUM_RUN.sub(lambda m: str(sum(NUM[w] for w in re.findall(r"\w+", m[0]) if w in NUM)), text.lower())
     t = merge_mixed(t)
+    for pat, word in LATIN:
+        t = re.sub(pat, word, t)
     # "6 недели" / "1 месец" -> days, so duration and follow-up compare in one unit. ponytail: month = 30 days.
     t = re.sub(r"\b(\d+)\s+недел\w*", lambda m: f"{int(m[1]) * 7} дена", t)
     t = re.sub(r"\b(\d+)\s+месец\w*", lambda m: f"{int(m[1]) * 30} дена", t)
+    t = re.sub(r"\bод\s+вчера\b", "од 1 ден", t)  # "повраќа од вчера" = duration 1 day
     for pat, unit in UNITS:
         t = re.sub(pat, unit, t)
     return t
@@ -106,12 +131,18 @@ def normalise(text: str) -> str:
 def sentences(transcript: str) -> list[tuple[int, int, str, str]]:
     """(start, end, original, normalised); spans point into the original. "38.5" does not split."""
     out = []
-    for m in re.finditer(r"(?:[^.!?]|(?<=\d)\.(?=\d))+", transcript):
+    for m in re.finditer(r"(?:[^.!?]|(?<=\d)\.(?=\d)|(?<=[tT]bl)\.|(?<=[тТ]бл)\.)+", transcript):  # "tbl." no split
         text = m[0].strip()
         if text:
             start = m.start() + m[0].index(text)
             out.append((start, start + len(text), text, normalise(text)))
     return out
+
+
+def question(transcript: str, s) -> bool:
+    """„Дали имате температура?“: a question is never evidence (only its answer is). Whisper may drop the „?“,
+    so a sentence starting with „дали“ counts too. ponytail: no question -> answer pairing (conversation mode)."""
+    return transcript[s[1]:].lstrip().startswith("?") or bool(re.match(r"дали\b", s[3]))
 
 
 def find(sents, pattern):
@@ -197,7 +228,7 @@ def check_entity(field, value, sents) -> Fact:
         if not anchor:
             return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот")
         if negated(anchor[3], ANCHOR[base]):
-            if re.search(r"алерг\w*\s+на\s+\w+", anchor[3]):  # "нема алергија на пеницилин" is not "no allergies"
+            if re.search(r"алерг\w*\s+на\s+(?!лекови\b)\w+", anchor[3]):  # "нема алергија на пеницилин" is not "no allergies"
                 return fact(field, value, Status.REVIEW_REQUIRED, anchor, "негирана е конкретна алергија, не сите алергии")
             return fact(field, value, Status.SUPPORTED, anchor)
         return fact(field, value, Status.CONTRADICTED, anchor, "транскриптот спомнува алергија")
@@ -249,6 +280,8 @@ def check_medication(i: int, med: dict, sents) -> list[Fact]:
     name = check_entity(f"medications[{i}].name", med["name"], sents)
     out = [name]
     ok = name.status == Status.SUPPORTED
+    if ok and (sus := suspect_drug(med["name"])):  # Qwen copies Whisper's "цевтриаксон": it matches the transcript
+        name.status, name.reason = Status.REVIEW_REQUIRED, f"„{sus[0]}“ не е познат лек, можна грешка при препознавање: „{sus[1]}“?"
     s = next((x for x in sents if (x[0], x[1]) == name.span), None) if ok else None  # the drug's sentence
 
     if med.get("dose") is None:  # every drug needs a dose, even when the transcript has none (DM_006)
@@ -278,7 +311,7 @@ def check_medication(i: int, med: dict, sents) -> list[Fact]:
 RULES = {
     **dict.fromkeys(NUMERIC, check_numeric),
     "fever": check_fever,
-    **dict.fromkeys(["symptoms", "allergies", "diagnosis", "therapy"], check_entity),
+    **dict.fromkeys(["symptoms", "allergies", "diagnosis", "therapy", "recommendations"], check_entity),
 }
 
 
@@ -338,10 +371,11 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
             injected = "fever"
 
     sents = sentences(transcript)
+    said = [s for s in sents if not question(transcript, s)]  # evidence; missing() still sees the questions
     facts = []
     for field, value in flatten({k: v for k, v in report.items() if k != "medications"}):
         rule = RULES.get(field.split("[")[0])
-        f = rule(field, value, sents) if rule else fact(field, value, Status.REVIEW_REQUIRED, reason="нема правило за ова поле")
+        f = rule(field, value, said) if rule else fact(field, value, Status.REVIEW_REQUIRED, reason="нема правило за ова поле")
         if field == injected:
             f.reason = f"симулирана грешка; {f.reason}"
         facts.append(f)
@@ -349,7 +383,7 @@ def check(transcript: str, report: dict, inject_error: bool) -> tuple[list[Fact]
     if meds == []:
         facts.append(fact("medications", [], Status.REVIEW_REQUIRED, reason="нема правило за ова поле"))
     for i, med in enumerate(meds or []):
-        facts += check_medication(i, med, sents)
+        facts += check_medication(i, med, said)
     plausible(facts, report)
     return facts + missing(report, sents), injected is not None
 
@@ -373,10 +407,13 @@ def export(body: ExportRequest):
     approved = body.model_copy(update={"facts": facts})
     # Hash the approved data, not the .docx bytes: python-docx stamps timestamps, so those change every export.
     digest = hashlib.sha256(approved.model_dump_json().encode()).hexdigest()
+    now = datetime.now(timezone.utc)
+    report_id = f"DM-{now:%Y%m%d}-{digest[:8]}"  # from the hash: no counter, no storage; same data, same day -> same ID
 
     doc = Document()
     doc.add_heading("ДиктаМед Guard — медицински извештај", 0)
-    doc.add_paragraph(f"Одобрил: {body.doctor}\nДатум: {date.today().isoformat()}")
+    doc.add_paragraph(f"Број на извештај: {report_id}\nОдобрил: {body.doctor}\n"
+                      f"Одобрено: {now:%Y-%m-%d %H:%M} UTC (времето не е во SHA-256, податоците се)")
     if body.source == "injected":
         doc.add_paragraph("ВНИМАНИЕ: содржи симулирана грешка (демо).")
     elif body.source == "cached":
@@ -394,12 +431,12 @@ def export(body: ExportRequest):
 
     doc.add_heading("Транскрипт", 1)
     doc.add_paragraph(body.transcript)
-    doc.sections[0].footer.paragraphs[0].text = f"SHA-256: {digest}"
+    doc.sections[0].footer.paragraphs[0].text = f"{report_id} · SHA-256: {digest}"
 
     buf = io.BytesIO()
     doc.save(buf)
     return Response(
         buf.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": "attachment; filename=izvestaj.docx", "X-SHA256": digest},
+        headers={"Content-Disposition": "attachment; filename=izvestaj.docx", "X-SHA256": digest, "X-Report-Id": report_id},
     )

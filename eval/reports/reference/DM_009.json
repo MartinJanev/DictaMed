@@ -1,0 +1,48 @@
+{
+ "source": "rules",
+ "why": "ValueError: Неусогласена вредност.",
+ "report": {
+  "symptoms": null,
+  "duration_days": null,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": null,
+  "recommendations": null,
+  "follow_up_days": 3,
+  "diagnosis": "акутен гастроентеритис",
+  "therapy": "орална рехидратација и метоклопрамид 10 mg по потреба"
+ },
+ "qwen": {
+  "symptoms": [
+   "течни столици",
+   "повраќање"
+  ],
+  "duration_days": null,
+  "fever": true,
+  "temperature_c": 37.8,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "метоклопрамид",
+    "dose": 10.0,
+    "unit": "mg",
+    "frequency": "по потреба"
+   }
+  ],
+  "recommendations": [
+   "орална рехидратација"
+  ],
+  "follow_up_days": 3,
+  "diagnosis": "акутен гастроентеритис",
+  "therapy": "орална рехидратација и метоклопрамид 10 mg по потреба"
+ }
+}

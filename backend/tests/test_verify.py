@@ -162,7 +162,8 @@ def test_negated_symptom_contradicted():
 
 
 def test_field_without_rule_needs_review():
-    assert status(fixture("DM_001", recommendations=["одмор"]), "recommendations[0]") == "REVIEW_REQUIRED"
+    assert status(fixture("DM_001", medications=[]), "medications") == "REVIEW_REQUIRED"
+    assert status(fixture("DM_001", recommendations=["одмор"]), "recommendations[0]") != "SUPPORTED"  # has a rule now
 
 
 # --- 4. "Внеси грешка" returns source: injected ---
@@ -199,6 +200,9 @@ def test_export_docx_with_stable_hash():
     assert r1.content[:2] == b"PK"  # docx is a zip
     assert re.fullmatch(r"[0-9a-f]{64}", r1.headers["x-sha256"])
     assert r1.headers["x-sha256"] == r2.headers["x-sha256"]
+    rid = r1.headers["x-report-id"]
+    assert re.fullmatch(r"DM-\d{8}-[0-9a-f]{8}", rid) and rid.endswith(r1.headers["x-sha256"][:8])
+    assert rid == r2.headers["x-report-id"]  # same approved data -> same report number
 
 
 def test_export_unconfirmed_contradicted_409():
@@ -346,3 +350,51 @@ def test_dictated_symptom_left_out_is_missing():  # Marija's case: "Има ка�
 
 def test_empty_report_is_never_exported():
     assert export_report("Добар ден.", {}).status_code == 409
+
+
+def test_question_is_never_evidence():  # a check-up conversation: the question is not the answer
+    assert status(verify("Дали имате температура?", fever=True), "fever") != "SUPPORTED"
+    assert status(verify("Дали имате температура? Нема температура.", fever=False), "fever") == "SUPPORTED"
+    assert status(verify("Дали ве боли главата?", symptoms=["главоболка"]), "symptoms[0]") != "SUPPORTED"
+    assert status(verify("Дали е сатурацијата 96 проценти?", spo2=96), "spo2") != "SUPPORTED"
+    assert status(verify("Дали имате температура.", fever=True), "fever") != "SUPPORTED"  # Whisper dropped the „?“
+
+
+def test_question_still_marks_a_topic_as_missing():  # „Дали имате алергии? Да, на пеницилин.“ + no allergies
+    assert status(verify("Дали имате алергии? Да, на пеницилин."), "allergies") == "MISSING"
+
+
+def test_recommendation_is_checked_against_the_transcript():
+    t = "Препорачувам КТ на мозок и упат кај невролог."
+    assert status(verify(t, recommendations=["КТ на мозок"]), "recommendations[0]") == "SUPPORTED"
+    assert status(verify(t, recommendations=["хоспитализација"]), "recommendations[0]") != "SUPPORTED"
+
+
+def test_since_yesterday_is_one_day():
+    assert status(verify("Повраќање од вчера.", duration_days=1), "duration_days") == "SUPPORTED"
+    assert status(verify("Повраќање од вчера.", duration_days=3), "duration_days") != "SUPPORTED"
+
+
+def test_held_out_drugs_are_known():
+    facts = verify("Терапија фуросемид 40 милиграми.", medications=[{"name": "фуросемид", "dose": 40, "unit": "mg"}])
+    assert status(facts, "medications[0].name") == status(facts, "medications[0].dose") == "SUPPORTED"
+
+
+def test_latin_terms_are_understood():  # L2/L3: eval/latin/, scripts.latin_eval
+    t = "Се жали на кашлица 5 дена, sine febre. Терапија tbl. acetylcysteine 600 милиграми per os."
+    assert status(verify(t, fever=False), "fever") == "SUPPORTED"
+    assert status(verify(t, fever=True), "fever") == "CONTRADICTED"  # Latin negation never slips through
+    meds = verify(t, medications=[{"name": "ацетилцистеин", "dose": 600, "unit": "mg"}])
+    assert status(meds, "medications[0].name") == status(meds, "medications[0].dose") == "SUPPORTED"  # "tbl." no split
+    assert status(verify("Дијагноза bronchitis acuta.", diagnosis="акутен бронхитис"), "diagnosis") == "SUPPORTED"
+
+
+def test_no_drug_allergies_is_no_allergies():
+    assert status(verify("Без алергии на лекови.", allergies=[]), "allergies") == "SUPPORTED"
+    assert status(verify("Нема алергија на пеницилин.", allergies=[]), "allergies") == "REVIEW_REQUIRED"
+
+
+def test_misheard_drug_name_needs_review():  # Whisper "цевтриаксон", copied by Qwen, matches the transcript
+    t = "Терапија цевтриаксон 2 грама интравенски."
+    facts = verify(t, medications=[{"name": "цевтриаксон", "dose": 2, "unit": "g"}])
+    assert status(facts, "medications[0].name") == "REVIEW_REQUIRED" and "цефтриаксон" in facts["medications[0].name"]["reason"]

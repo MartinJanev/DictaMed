@@ -1,0 +1,48 @@
+{
+ "source": "rules",
+ "why": "ValueError: Недостига изречен доказ.",
+ "report": {
+  "symptoms": [
+   "вртоглавица"
+  ],
+  "duration_days": null,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": 170,
+  "bp_diastolic": 95,
+  "allergies": [
+   "аспирин"
+  ],
+  "medications": null,
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": "засега не е поставена, се упатува на кт на мозок и кај невролог",
+  "therapy": null
+ },
+ "qwen": {
+  "symptoms": [
+   "вртоглавица",
+   "нестабилност"
+  ],
+  "duration_days": 1,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": 170,
+  "bp_diastolic": 95,
+  "allergies": [
+   "аспирин"
+  ],
+  "medications": null,
+  "recommendations": [
+   "КТ на мозок",
+   "кај невролог"
+  ],
+  "follow_up_days": null,
+  "diagnosis": null,
+  "therapy": null
+ }
+}
