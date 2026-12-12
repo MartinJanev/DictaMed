@@ -99,6 +99,12 @@ def _medications(clause, continuation):
         return []
     result = []
     for item in re.split(r"\s+и\s+", tail):
+        # Keep verbatim therapy for review. Join only exact dictionary matches in a drug slot.
+        pair = re.match(r"([а-шѓќѕјљњџ]+)\s+([а-шѓќѕјљњџ]+)\b", item)
+        if pair and pair[1] not in CONFIG["drugs"] and pair[2] not in CONFIG["drugs"]:
+            joined = pair[1] + pair[2]
+            if joined in CONFIG["drugs"]:
+                item = joined + item[pair.end() :]
         m = re.match(r"(\w+)(?:\s+(\d+(?:\.\d+)?)\s*(mg|ml|mcg|g|iu)\b)?", item)
         if not m or m[1] not in CONFIG["drugs"]:
             continue

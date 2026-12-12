@@ -1,7 +1,8 @@
 {
   "ner_model": "gliner-ner",
   "report_model": "qwen4-4",
-  "max_chars": 6000,
+  "max_chars": 4000,
+  "reports_per_minute": 5,
   "ner_timeout": 25,
   "report_timeout": 60,
   "max_tokens": 650,
