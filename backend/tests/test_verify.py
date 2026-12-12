@@ -89,13 +89,13 @@ def test_mutation_dropped_fact():
 # --- 1. numerical: keyword, number, unit; a bare number is not evidence ---
 
 def test_vitals_supported():
-    facts = verify(VITALS, pulse_bpm=80, bp_systolic=120, bp_diastolic=80, temperature_c=38.5, fever=True, follow_up_days=7)
+    facts = verify(VITALS, pulse_bpm=80, bp_systolic=120, bp_diastolic=80, temperature_c=38.5, follow_up_days=7)
     assert statuses(facts) == {"SUPPORTED"}
     assert facts["bp_systolic"]["unit"] == "mmHg"
 
 
 def test_vitals_contradicted():
-    facts = verify(VITALS, pulse_bpm=90, bp_systolic=130, bp_diastolic=90, temperature_c=37, fever=False, follow_up_days=10)
+    facts = verify(VITALS, pulse_bpm=90, bp_systolic=130, bp_diastolic=90, temperature_c=37, follow_up_days=10)
     assert statuses(facts) == {"CONTRADICTED"}
 
 
@@ -240,3 +240,46 @@ def test_cached_demo_samples_end_to_end():
         facts = verify(t, **FX[fx_id]["gold_report"])
         bad = {k: f["status"] for k, f in facts.items() if f["status"] in ("CONTRADICTED", "UNSUPPORTED")}
         assert not bad, (fx_id, bad)
+
+
+# Review findings: each was SUPPORTED and exported without the doctor's confirmation.
+def export_report(transcript, report):
+    facts = post_verify(transcript, **report)["facts"]
+    return client.post("/export", json={"transcript": transcript, "report": report, "facts": facts,
+                                         "doctor": "д-р Тест", "acknowledged": []})
+
+
+TWO_DRUGS = "Терапија парацетамол 500 милиграми и ибупрофен 200 милиграми."
+SWAPPED = {"medications": [{"name": "парацетамол", "dose": 200, "unit": "mg"},
+                           {"name": "ибупрофен", "dose": 500, "unit": "mg"}]}
+
+
+def test_dose_belongs_to_its_own_drug():
+    facts = verify(TWO_DRUGS, **SWAPPED)
+    assert status(facts, "medications[0].dose") == status(facts, "medications[1].dose") == "CONTRADICTED"
+    assert "500" in facts["medications[0].dose"]["reason"]  # paracetamol was dictated with 500
+    assert export_report(TWO_DRUGS, SWAPPED).status_code == 409
+
+
+def test_dose_two_drugs_in_order_supported():
+    ok = {"medications": [{"name": "парацетамол", "dose": 500, "unit": "mg"},
+                          {"name": "ибупрофен", "dose": 200, "unit": "mg"}]}
+    facts = verify(TWO_DRUGS, **ok)
+    assert status(facts, "medications[0].dose") == status(facts, "medications[1].dose") == "SUPPORTED"
+
+
+def test_negated_specific_allergy_is_not_no_allergies():
+    t = "Нема алергија на пеницилин."
+    assert status(verify(t, allergies=[]), "allergies") == "REVIEW_REQUIRED"
+    assert export_report(t, {"allergies": []}).status_code == 409
+    assert status(verify("Без алергии.", allergies=[]), "allergies") == "SUPPORTED"
+
+
+def test_measured_temperature_is_not_a_fever_statement():
+    t = "Температура 37,5 степени."
+    facts = verify(t, fever=True, temperature_c=37.5)
+    assert status(facts, "fever") == "REVIEW_REQUIRED"
+    assert status(facts, "temperature_c") == "SUPPORTED"  # the number itself is still checked
+    assert status(verify("Температура 36,6 степени.", fever=False), "fever") == "REVIEW_REQUIRED"
+    assert export_report(t, {"fever": True, "temperature_c": 37.5}).status_code == 409
+    assert status(verify("Има треска, температура 39 степени.", fever=True), "fever") == "SUPPORTED"

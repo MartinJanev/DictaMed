@@ -156,11 +156,18 @@ def check_numeric(field, value, sents) -> Fact:
     return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот", unit=unit)
 
 
+def reading_only(norm: str) -> bool:
+    """"Температура 37,5 степени": a measured value, not "has a fever". The doctor decides; temperature_c checks the number."""
+    return bool(re.search(NUMERIC["temperature_c"][1], norm)) and not re.search(r"треск|фебрил", norm)
+
+
 def check_fever(field, value, sents) -> Fact:
     s = find(sents, ANCHOR["fever"])
     if not s:
         return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот")
     said = not negated(s[3], ANCHOR["fever"])
+    if said and reading_only(s[3]):
+        return fact(field, value, Status.REVIEW_REQUIRED, s, "измерена вредност, не исказ за температура")
     if value == said:
         return fact(field, value, Status.SUPPORTED, s)
     return fact(field, value, Status.CONTRADICTED, s, "транскрипт: " + ("има" if said else "нема") + " температура")
@@ -176,6 +183,8 @@ def check_entity(field, value, sents) -> Fact:
         if not anchor:
             return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот")
         if negated(anchor[3], ANCHOR[base]):
+            if re.search(r"алерг\w*\s+на\s+\w+", anchor[3]):  # "нема алергија на пеницилин" is not "no allergies"
+                return fact(field, value, Status.REVIEW_REQUIRED, anchor, "негирана е конкретна алергија, не сите алергии")
             return fact(field, value, Status.SUPPORTED, anchor)
         return fact(field, value, Status.CONTRADICTED, anchor, "транскриптот спомнува алергија")
 
@@ -206,6 +215,21 @@ def check_entity(field, value, sents) -> Fact:
     return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот")
 
 
+def drug_part(norm: str, name: str) -> str:
+    """The part of the sentence that belongs to this drug: from its name up to the next known drug.
+
+    "парацетамол 500 mg и ибупрофен 200 mg" -> "парацетамол 500 mg и " for парацетамол.
+    ponytail: assumes the dose follows the name; "500 mg парацетамол" falls back to the next drug's part.
+    """
+    first = re.findall(r"\w+", normalise(name))[:1]
+    words = list(re.finditer(r"\w+", norm))
+    start = next((i for i, w in enumerate(words) if first and same_word(first[0], w[0])), None)
+    if start is None:
+        return norm
+    end = next((w.start() for w in words[start + 1:] if any(same_word(d, w[0]) for d in DRUGS)), len(norm))
+    return norm[words[start].start():end]
+
+
 def check_medication(i: int, med: dict, sents) -> list[Fact]:
     """name: entity rule; dose: required (MISSING if absent), number + unit in the drug's sentence; frequency: every word there."""
     name = check_entity(f"medications[{i}].name", med["name"], sents)
@@ -217,7 +241,7 @@ def check_medication(i: int, med: dict, sents) -> list[Fact]:
         out.append(fact(f"medications[{i}].dose", None, Status.MISSING, s, "секој лек мора да има доза"))
     else:
         field, unit = f"medications[{i}].dose", (med.get("unit") or "").lower()
-        doses = [(num(n), u) for n, u in DOSE.findall(s[3])] if s else []
+        doses = [(num(n), u) for n, u in DOSE.findall(drug_part(s[3], med["name"]))] if s else []
         if not s:
             out.append(fact(field, med["dose"], Status.UNSUPPORTED, reason="лекот не е потврден", unit=med.get("unit")))
         elif (num(med["dose"]), unit) in doses:
@@ -250,6 +274,8 @@ def missing(report: dict, sents) -> list[Fact]:
     patterns = {f: p for f, (_, p, _, _) in NUMERIC.items()} | ANCHOR
     for field, pattern in patterns.items():
         if report.get(field) is None and (s := find(sents, pattern)):
+            if field == "fever" and reading_only(s[3]):  # a reading is temperature_c, not a fever claim
+                continue
             reason = "во транскриптот, а не во извештајот"
             if field == "medications" and report.get("therapy"):  # dictated, but no known drug in it
                 reason = "терапијата е диктирана, но лекот не е препознаен; проверете го името"
