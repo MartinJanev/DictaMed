@@ -1,0 +1,63 @@
+{
+ "source": "live",
+ "report": {
+  "symptoms": [
+   "кашлица",
+   "жолт исплуток"
+  ],
+  "duration_days": 4,
+  "fever": true,
+  "temperature_c": 39.4,
+  "spo2": 91,
+  "pulse_bpm": 108,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": [
+   "сулфонамиди"
+  ],
+  "medications": [
+   {
+    "name": "цефтриаксон",
+    "dose": 2.0,
+    "unit": "g",
+    "frequency": "еднаш дневно"
+   }
+  ],
+  "recommendations": [
+   "хоспитализација"
+  ],
+  "follow_up_days": null,
+  "diagnosis": "пневмонија",
+  "therapy": "цефтриаксон 2 g интравенски еднаш дневно"
+ },
+ "qwen": {
+  "symptoms": [
+   "кашлица",
+   "жолт исплуток"
+  ],
+  "duration_days": 4,
+  "fever": true,
+  "temperature_c": 39.4,
+  "spo2": 91,
+  "pulse_bpm": 108,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": [
+   "сулфонамиди"
+  ],
+  "medications": [
+   {
+    "name": "цефтриаксон",
+    "dose": 2.0,
+    "unit": "g",
+    "frequency": "еднаш дневно"
+   }
+  ],
+  "recommendations": [
+   "хоспитализација"
+  ],
+  "follow_up_days": null,
+  "diagnosis": "пневмонија",
+  "therapy": "цефтриаксон 2 g интравенски еднаш дневно"
+ }
+}

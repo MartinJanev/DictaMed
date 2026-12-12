@@ -1,0 +1,59 @@
+{
+ "source": "live",
+ "report": {
+  "symptoms": [
+   "болка во горниот дел на стомакот",
+   "црни столици"
+  ],
+  "duration_days": 2,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "варфарин",
+    "dose": null,
+    "unit": null,
+    "frequency": "редовно"
+   }
+  ],
+  "recommendations": [
+   "итна гастроскопија"
+  ],
+  "follow_up_days": null,
+  "diagnosis": "сомневање на крварење од горниот гастроинтестинален тракт",
+  "therapy": null
+ },
+ "qwen": {
+  "symptoms": [
+   "болка во горниот дел на стомакот",
+   "црни столици"
+  ],
+  "duration_days": 2,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "варфарин",
+    "dose": null,
+    "unit": null,
+    "frequency": "редовно"
+   }
+  ],
+  "recommendations": [
+   "итна гастроскопија"
+  ],
+  "follow_up_days": null,
+  "diagnosis": "сомневање на крварење од горниот гастроинтестинален тракт",
+  "therapy": null
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "source": "live",
+ "report": {
+  "symptoms": [
+   "вртоглавица",
+   "нестабилност"
+  ],
+  "duration_days": 1,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": 170,
+  "bp_diastolic": 95,
+  "allergies": [
+   "аспирин"
+  ],
+  "medications": null,
+  "recommendations": [
+   "упатување на МРТ на мозок",
+   "упатување кај невролог"
+  ],
+  "follow_up_days": null,
+  "diagnosis": null,
+  "therapy": null
+ },
+ "qwen": {
+  "symptoms": [
+   "вртоглавица",
+   "нестабилност"
+  ],
+  "duration_days": 1,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": 170,
+  "bp_diastolic": 95,
+  "allergies": [
+   "аспирин"
+  ],
+  "medications": null,
+  "recommendations": [
+   "упатување на МРТ на мозок",
+   "упатување кај невролог"
+  ],
+  "follow_up_days": null,
+  "diagnosis": null,
+  "therapy": null
+ }
+}

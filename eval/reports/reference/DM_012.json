@@ -1,0 +1,53 @@
+{
+ "source": "live",
+ "report": {
+  "symptoms": [
+   "печење зад градната коска после јадење"
+  ],
+  "duration_days": 60,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "пантопразол",
+    "dose": 40.0,
+    "unit": "mg",
+    "frequency": "еднаш дневно пред појадок"
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": 28,
+  "diagnosis": "гастроезофагеална рефлуксна болест",
+  "therapy": "пантопразол 40 mg еднаш дневно пред појадок"
+ },
+ "qwen": {
+  "symptoms": [
+   "печење зад градната коска после јадење"
+  ],
+  "duration_days": 60,
+  "fever": null,
+  "temperature_c": null,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "пантопразол",
+    "dose": 40.0,
+    "unit": "mg",
+    "frequency": "еднаш дневно пред појадок"
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": 28,
+  "diagnosis": "гастроезофагеална рефлуксна болест",
+  "therapy": "пантопразол 40 mg еднаш дневно пред појадок"
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "source": "live",
+ "report": {
+  "symptoms": [
+   "печење при мокрење",
+   "често мокрење"
+  ],
+  "duration_days": 2,
+  "fever": null,
+  "temperature_c": 37.2,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": [],
+  "medications": [
+   {
+    "name": "нитрофурантоин",
+    "dose": 100.0,
+    "unit": "mg",
+    "frequency": "2 пати дневно 5 дена"
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": "акутен циститис",
+  "therapy": "нитрофурантоин 100 mg 2 пати дневно 5 дена"
+ },
+ "qwen": {
+  "symptoms": [
+   "печење при мокрење",
+   "често мокрење"
+  ],
+  "duration_days": 2,
+  "fever": null,
+  "temperature_c": 37.2,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": [],
+  "medications": [
+   {
+    "name": "нитрофурантоин",
+    "dose": 100.0,
+    "unit": "mg",
+    "frequency": "2 пати дневно 5 дена"
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": null,
+  "diagnosis": "акутен циститис",
+  "therapy": "нитрофурантоин 100 mg 2 пати дневно 5 дена"
+ }
+}

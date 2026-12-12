@@ -1,0 +1,59 @@
+{
+ "source": "live",
+ "report": {
+  "symptoms": [
+   "течни столици",
+   "температура"
+  ],
+  "duration_days": null,
+  "fever": true,
+  "temperature_c": 37.8,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "метоклопрамит",
+    "dose": 10.0,
+    "unit": "mg",
+    "frequency": "по потреба"
+   }
+  ],
+  "recommendations": [
+   "орална рехидратација"
+  ],
+  "follow_up_days": 3,
+  "diagnosis": "акутен гастроентеритис",
+  "therapy": "орална рехидратација и метоклопрамит 10 mg по потреба"
+ },
+ "qwen": {
+  "symptoms": [
+   "течни столици",
+   "температура"
+  ],
+  "duration_days": null,
+  "fever": true,
+  "temperature_c": 37.8,
+  "spo2": null,
+  "pulse_bpm": null,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "метоклопрамит",
+    "dose": 10.0,
+    "unit": "mg",
+    "frequency": "по потреба"
+   }
+  ],
+  "recommendations": [
+   "орална рехидратација"
+  ],
+  "follow_up_days": 3,
+  "diagnosis": "акутен гастроентеритис",
+  "therapy": "орална рехидратација и метоклопрамит 10 mg по потреба"
+ }
+}

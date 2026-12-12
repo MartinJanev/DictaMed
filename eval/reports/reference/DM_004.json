@@ -1,0 +1,55 @@
+{
+ "source": "live",
+ "report": {
+  "symptoms": [
+   "оттежнето дишење",
+   "свиркање во градите"
+  ],
+  "duration_days": 2,
+  "fever": false,
+  "temperature_c": null,
+  "spo2": 94,
+  "pulse_bpm": 96,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "салбутамол",
+    "dose": null,
+    "unit": null,
+    "frequency": "2 вдишувања по потреба"
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": 3,
+  "diagnosis": "бронхијална астма во егзацербација",
+  "therapy": "салбутамол инхалатор, 2 вдишувања по потреба"
+ },
+ "qwen": {
+  "symptoms": [
+   "оттежнето дишење",
+   "свиркање во градите"
+  ],
+  "duration_days": 2,
+  "fever": false,
+  "temperature_c": null,
+  "spo2": 94,
+  "pulse_bpm": 96,
+  "bp_systolic": null,
+  "bp_diastolic": null,
+  "allergies": null,
+  "medications": [
+   {
+    "name": "салбутамол",
+    "dose": null,
+    "unit": null,
+    "frequency": "2 вдишувања по потреба"
+   }
+  ],
+  "recommendations": null,
+  "follow_up_days": 3,
+  "diagnosis": "бронхијална астма во егзацербација",
+  "therapy": "салбутамол инхалатор, 2 вдишувања по потреба"
+ }
+}
