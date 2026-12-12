@@ -410,7 +410,8 @@ def personal_data(report: dict) -> list[str]:
         texts = value.values() if isinstance(value, dict) else [value]
         for text in (t for t in texts if isinstance(t, str)):
             kinds = [label for kind, pattern in _PATTERNS if (label := PII.get(kind)) and pattern.search(text)]
-            if _NAME.search(text):
+            # _NAME also masks „д-р Петровски“; a referral to a named doctor is not a patient identifier.
+            if any(not re.match(r"(?i)д-р|доктор", m[0]) for m in _NAME.finditer(text)):
                 kinds.append("име на пациент")
             if _TAG.search(text):
                 kinds.append("маскирана ознака (" + _TAG.search(text)[0] + ")")

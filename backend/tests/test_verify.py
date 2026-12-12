@@ -434,5 +434,8 @@ def test_clinical_text_is_not_personal_data():
     from app.routers.verify import personal_data
     assert personal_data({"therapy": "Пантопразол 40 mg", "spo2": 96, "follow_up_days": 7,
                           "recommendations": ["контрола на 20.12.2026", "мирување 3 дена"]}) == []
+    assert personal_data({"recommendations": ["упат до доктор Николов", "контрола кај д-р Петровски"]}) == []
+    assert personal_data({"recommendations": ["кај д-р Петровски, пациентот Марко Петров"]}) == [
+        "recommendations[0]: име на пациент"]
     for fx in FX.values():  # no gold report of DictaMed-MK is blocked
         assert personal_data(fx["gold_report"]) == [], fx["id"]

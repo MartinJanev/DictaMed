@@ -61,7 +61,7 @@ export default function EvidencePanel({
     if (!r.ok) {
       const body = await r.text();
       let detail = body;
-      try { detail = JSON.parse(body).detail ?? body; } catch { /* not JSON */ }
+      try { const d = JSON.parse(body).detail; if (typeof d === "string") detail = d; } catch { /* not JSON */ }
       return setError(`Извозот е одбиен (${r.status}): ${detail}`);
     }
     setSha(r.headers.get("X-SHA256") ?? "");
