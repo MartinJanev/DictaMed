@@ -375,3 +375,17 @@ def test_since_yesterday_is_one_day():
 def test_held_out_drugs_are_known():
     facts = verify("Терапија фуросемид 40 милиграми.", medications=[{"name": "фуросемид", "dose": 40, "unit": "mg"}])
     assert status(facts, "medications[0].name") == status(facts, "medications[0].dose") == "SUPPORTED"
+
+
+def test_latin_terms_are_understood():  # L2/L3: eval/latin/, scripts.latin_eval
+    t = "Се жали на кашлица 5 дена, sine febre. Терапија tbl. acetylcysteine 600 милиграми per os."
+    assert status(verify(t, fever=False), "fever") == "SUPPORTED"
+    assert status(verify(t, fever=True), "fever") == "CONTRADICTED"  # Latin negation never slips through
+    meds = verify(t, medications=[{"name": "ацетилцистеин", "dose": 600, "unit": "mg"}])
+    assert status(meds, "medications[0].name") == status(meds, "medications[0].dose") == "SUPPORTED"  # "tbl." no split
+    assert status(verify("Дијагноза bronchitis acuta.", diagnosis="акутен бронхитис"), "diagnosis") == "SUPPORTED"
+
+
+def test_no_drug_allergies_is_no_allergies():
+    assert status(verify("Без алергии на лекови.", allergies=[]), "allergies") == "SUPPORTED"
+    assert status(verify("Нема алергија на пеницилин.", allergies=[]), "allergies") == "REVIEW_REQUIRED"

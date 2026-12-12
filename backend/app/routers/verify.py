@@ -36,6 +36,27 @@ DRUGS = ["пеницилин", "амоксицилин", "азитромицин
          "диклофенак", "трамадол", "метформин", "инсулин", "омепразол", "пантопразол", "салбутамол",
          "ацетилцистеин", "левотироксин", "метоклопрамид", "нитрофурантоин", "суматриптан", "фуросемид"]
 
+# Latin a doctor may dictate, in Latin script or as Whisper writes it in Cyrillic -> the Macedonian word the rules use.
+# ponytail: a dictionary (every drug in DRUGS + the terms in eval/latin/), not general Latin support; extend per specialty.
+LATIN_DRUGS = dict(zip(
+    ["penicillin", "amoxicillin", "azithromycin", "ceftriaxon", "aspirin", "bisoprolol", "metoprolol", "amlodipin",
+     "lisinopril", "atorvastatin", "warfarin", "clopidogrel", "paracetamol", "ibuprofen", "diclofenac", "tramadol",
+     "metformin", "insulin", "omeprazol", "pantoprazol", "salbutamol", "acetylcystein", "levothyroxin",
+     "metoclopramid", "nitrofurantoin", "sumatriptan", "furosemid"], DRUGS))
+LATIN = [(rf"\b{lat}\w*", cyr) for lat, cyr in LATIN_DRUGS.items()] + [
+    (r"\b(?:sine\s+febre|сине\s+фебре)\b", "без температура"),
+    (r"\b(?:status\s+febrilis|статус\s+фебрилис)\b", "фебрилен"),
+    (r"\b(?:sine|сине)\b", "без"),
+    (r"\b(?:bronchitis\s+acuta|бронхитис\s+акута)\b", "акутен бронхитис"),
+    (r"\b(?:tonsillitis\s+acuta|тонзилитис\s+акута)\b", "акутен тонзилитис"),
+    (r"\b(?:fibrillatio\s+atriorum|фибрилацио\s+атриорум)\b", "атријална фибрилација"),
+    (r"\b(?:pneumonia|пнеумонија)\b", "пневмонија"),
+    (r"\b(?:palpitationes|палпитационес)\b", "палпитации"),
+    (r"\b(?:dolor\s+thoracis|долор\s+торацис)\b", "болка во градите"),
+    (r"\b(?:per\s+os|пер\s+ос)\b", "орално"),
+    (r"\b(?:tbl|тбл)\b\.?", "таблета"),
+]
+
 
 def param(keyword: str, number: str, unit: str) -> str:
     """Keyword, then the number (no other number in between, at most 4 words), then the unit."""
@@ -96,6 +117,8 @@ def normalise(text: str) -> str:
     """
     t = NUM_RUN.sub(lambda m: str(sum(NUM[w] for w in re.findall(r"\w+", m[0]) if w in NUM)), text.lower())
     t = merge_mixed(t)
+    for pat, word in LATIN:
+        t = re.sub(pat, word, t)
     # "6 недели" / "1 месец" -> days, so duration and follow-up compare in one unit. ponytail: month = 30 days.
     t = re.sub(r"\b(\d+)\s+недел\w*", lambda m: f"{int(m[1]) * 7} дена", t)
     t = re.sub(r"\b(\d+)\s+месец\w*", lambda m: f"{int(m[1]) * 30} дена", t)
@@ -108,7 +131,7 @@ def normalise(text: str) -> str:
 def sentences(transcript: str) -> list[tuple[int, int, str, str]]:
     """(start, end, original, normalised); spans point into the original. "38.5" does not split."""
     out = []
-    for m in re.finditer(r"(?:[^.!?]|(?<=\d)\.(?=\d))+", transcript):
+    for m in re.finditer(r"(?:[^.!?]|(?<=\d)\.(?=\d)|(?<=[tT]bl)\.|(?<=[тТ]бл)\.)+", transcript):  # "tbl." no split
         text = m[0].strip()
         if text:
             start = m.start() + m[0].index(text)
@@ -205,7 +228,7 @@ def check_entity(field, value, sents) -> Fact:
         if not anchor:
             return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот")
         if negated(anchor[3], ANCHOR[base]):
-            if re.search(r"алерг\w*\s+на\s+\w+", anchor[3]):  # "нема алергија на пеницилин" is not "no allergies"
+            if re.search(r"алерг\w*\s+на\s+(?!лекови\b)\w+", anchor[3]):  # "нема алергија на пеницилин" is not "no allergies"
                 return fact(field, value, Status.REVIEW_REQUIRED, anchor, "негирана е конкретна алергија, не сите алергии")
             return fact(field, value, Status.SUPPORTED, anchor)
         return fact(field, value, Status.CONTRADICTED, anchor, "транскриптот спомнува алергија")
