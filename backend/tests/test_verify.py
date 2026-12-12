@@ -439,3 +439,22 @@ def test_clinical_text_is_not_personal_data():
         "recommendations[0]: име на пациент"]
     for fx in FX.values():  # no gold report of DictaMed-MK is blocked
         assert personal_data(fx["gold_report"]) == [], fx["id"]
+
+
+NEGATED = [("Не станува збор за пневмонија.", "diagnosis", "пневмонија"),
+           ("Се исклучува пневмонија.", "diagnosis", "пневмонија"),
+           ("Не се препорачува хоспитализација.", "recommendations", ["хоспитализација"]),
+           ("Нема потреба од упат кај кардиолог.", "recommendations", ["упат кај кардиолог"])]
+
+
+def test_negated_diagnosis_or_recommendation_is_never_supported():
+    for t, field, value in NEGATED:
+        facts = verify(t, **{field: value})
+        assert status(facts, field if field == "diagnosis" else f"{field}[0]") == "CONTRADICTED", t
+
+
+def test_left_out_referral_is_missing_even_with_other_recommendations():
+    facts = verify("Се препорачува одмор и упат кај пулмолог.", recommendations=["одмор"])
+    assert status(facts, "recommendations") == "MISSING" and "пулмолог" in facts["recommendations"]["reason"]
+    assert "recommendations" not in verify("Се препорачува одмор и упат кај пулмолог.",
+                                           recommendations=["одмор", "упат кај пулмолог"])
