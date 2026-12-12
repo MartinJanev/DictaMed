@@ -50,8 +50,8 @@ _12.12.2026, околу 16:15. Трите документи (`docs/задачи
 | 21:00 | `/submit` + `/submission`; до 22:00 повторно само ако нешто се скрши |
 
 **Git и deploy:**
-- Работа на `develop`, или своја гранка → PR кон `develop`.
-- Push секогаш `master` прв: `git push origin develop:master && git push origin develop`. Redeploy на RepoRun прави само push на `master`; никој не прави redeploy рачно.
+- **Само `master`** (од 17:45): своја гранка → PR кон `master`, или директно на `master`. `develop` не се користи.
+- Push: `git push origin master`. Секој push на `master` прави redeploy на RepoRun, па пред push провери ги тестовите; никој не прави redeploy рачно.
 - Заедничките фајлови (`App.tsx`, `schema.py`, `vezilka.py`, `samples/fixtures/`) се менуваат само по договор во каналот.
 - Пред секој push: `cd backend && python -m pytest -q` зелено и `cd frontend && npm run build` успешно.
 
@@ -71,7 +71,7 @@ _12.12.2026, околу 16:15. Трите документи (`docs/задачи
 | 2.2 | Поправки на извлекувањето според 2.1 | MakyBoss |
 | 2.3 | Резервни правила: спојување разделени имиња на лекови | Lamp |
 | 2.4 | Демо профил на лекар и избор на установа | MakyBoss (+ Martanac во EvidencePanel) |
-| 2.5 | PR `member2` → `develop` | MakyBoss |
+| 2.5 | PR `member2` → `master` | MakyBoss |
 | 3.1 | Правило за `recommendations` | Martanac |
 | 3.2 | „од вчера“ = 1 ден; лекови од DM_004–015 во `DRUGS` | Martanac |
 | 3.3 | Клик на факт → доказот означен во транскриптот | Lamp (+ Martanac во EvidencePanel) |
