@@ -1,0 +1,36 @@
+{
+  "id": "M2_002",
+  "scenario_id": "M2_002",
+  "synthetic": true,
+  "split": "development",
+  "review": "PENDING",
+  "specialty": "cardiology",
+  "title": "Кардиологија",
+  "transcript": "Пациентката пријавува срцебиење и замор два дена. Нема температура. Сатурација 98%. Пулс 76 удари во минута. Крвен притисок сто и дваесет на осумдесет милиметри живин столб. Нема алергии. Зема метформин 500 mg.",
+  "gold_report": {
+    "symptoms": [
+      "срцебиење",
+      "замор"
+    ],
+    "duration_days": 2,
+    "fever": false,
+    "temperature_c": null,
+    "spo2": 98,
+    "pulse_bpm": 76,
+    "allergies": [],
+    "medications": [
+      {
+        "name": "метформин",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": null
+      }
+    ],
+    "diagnosis": null,
+    "therapy": null,
+    "bp_systolic": 120,
+    "bp_diastolic": 80,
+    "recommendations": null,
+    "follow_up_days": null
+  }
+}

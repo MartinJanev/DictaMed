@@ -1,0 +1,35 @@
+{
+  "id": "M2_003",
+  "scenario_id": "M2_003",
+  "synthetic": true,
+  "split": "development",
+  "review": "PENDING",
+  "specialty": "general",
+  "title": "Општа медицина",
+  "transcript": "Пациентот има болка во грлото три дена. Има покачена температура. Температура 37,5 степени. Сатурација 97%. Пулс 88 удари во минута. Негира кашлица. Зема ибупрофен 200 милиграми.",
+  "gold_report": {
+    "symptoms": [
+      "болка во грлото"
+    ],
+    "duration_days": 3,
+    "fever": true,
+    "temperature_c": 37.5,
+    "spo2": 97,
+    "pulse_bpm": 88,
+    "allergies": null,
+    "medications": [
+      {
+        "name": "ибупрофен",
+        "dose": 200,
+        "unit": "mg",
+        "frequency": null
+      }
+    ],
+    "diagnosis": null,
+    "therapy": null,
+    "bp_systolic": null,
+    "bp_diastolic": null,
+    "recommendations": null,
+    "follow_up_days": null
+  }
+}

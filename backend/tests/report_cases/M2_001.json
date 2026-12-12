@@ -1,0 +1,39 @@
+{
+  "id": "M2_001",
+  "scenario_id": "M2_001",
+  "synthetic": true,
+  "split": "development",
+  "review": "PENDING",
+  "specialty": "pulmonology",
+  "title": "Пулмологија",
+  "transcript": "Пациентот има кашлица пет дена. Нема покачена температура. Сатурација деведесет и шест проценти. Пулс осумдесет и два удари во минута. Пријавува алергија на пеницилин. Зема парацетамол 500 милиграми. Препорака: контрола за седум дена.",
+  "gold_report": {
+    "symptoms": [
+      "кашлица"
+    ],
+    "duration_days": 5,
+    "fever": false,
+    "temperature_c": null,
+    "spo2": 96,
+    "pulse_bpm": 82,
+    "allergies": [
+      "пеницилин"
+    ],
+    "medications": [
+      {
+        "name": "парацетамол",
+        "dose": 500,
+        "unit": "mg",
+        "frequency": null
+      }
+    ],
+    "diagnosis": null,
+    "therapy": null,
+    "bp_systolic": null,
+    "bp_diastolic": null,
+    "recommendations": [
+      "контрола за 7 дена"
+    ],
+    "follow_up_days": 7
+  }
+}
