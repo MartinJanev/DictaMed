@@ -1,0 +1,66 @@
+{
+  "id": "DM_011",
+  "language": "mk",
+  "specialty": "endocrinology",
+  "synthetic": true,
+  "speaker": "MakyBoss",
+  "audio": "DM_011.wav",
+  "reference_transcript": "Пациентка Катерина Велкова, 41 година. Замор, зголемување на тежината и чувство на студ 3 месеци. TSH 9,8, FT4 намален. Нема алергии. Дијагноза хипотироидизам. Терапија левотироксин 50 микрограми наутро на празен стомак. Контрола со TSH за 6 недели.",
+  "gold_report": {
+    "patient_name": "Катерина Велкова",
+    "age": 41,
+    "symptoms": [
+      "замор",
+      "зголемување на тежината",
+      "чувство на студ"
+    ],
+    "negated_findings": [],
+    "duration_days": 90,
+    "fever": null,
+    "temperature_c": null,
+    "spo2": null,
+    "heart_rate": null,
+    "blood_pressure": null,
+    "lab_values": [
+      {
+        "name": "TSH",
+        "value": 9.8,
+        "unit": null
+      },
+      {
+        "name": "FT4",
+        "value": "намален",
+        "unit": null
+      }
+    ],
+    "allergies": [],
+    "current_medications": [],
+    "diagnosis": "хипотироидизам",
+    "therapy": [
+      {
+        "name": "левотироксин",
+        "dose": "50 mcg",
+        "frequency": "наутро на празен стомак"
+      }
+    ],
+    "follow_up_days": 42,
+    "recommendations": [
+      "контрола на TSH"
+    ]
+  },
+  "critical_facts": [
+    "замор",
+    "студ",
+    "3 месеци",
+    "TSH 9,8",
+    "FT4 намален",
+    "нема алергии",
+    "хипотироидизам",
+    "левотироксин 50 mcg наутро",
+    "контрола 6 недели"
+  ],
+  "traps": [
+    "микрограми ≠ милиграми (1000x)"
+  ],
+  "expected_safety_flags": []
+}

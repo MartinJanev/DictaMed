@@ -1,0 +1,51 @@
+{
+  "id": "DM_004",
+  "language": "mk",
+  "specialty": "pulmonology",
+  "synthetic": true,
+  "speaker": "Lamp",
+  "audio": "DM_004.wav",
+  "reference_transcript": "Пациентка Елена Трајковска, 34 години. Отежнато дишење и свиркање во градите, особено ноќе, 2 дена. Афебрилна. Сатурација 94 проценти, пулс 96. Дијагноза бронхијална астма во егзацербација. Терапија салбутамол инхалатор, 2 вдишувања по потреба. Контрола за 3 дена.",
+  "gold_report": {
+    "patient_name": "Елена Трајковска",
+    "age": 34,
+    "symptoms": [
+      "отежнато дишење",
+      "свиркање во градите"
+    ],
+    "negated_findings": [],
+    "duration_days": 2,
+    "fever": false,
+    "temperature_c": null,
+    "spo2": 94,
+    "heart_rate": 96,
+    "blood_pressure": null,
+    "lab_values": [],
+    "allergies": [],
+    "current_medications": [],
+    "diagnosis": "бронхијална астма во егзацербација",
+    "therapy": [
+      {
+        "name": "салбутамол инхалатор",
+        "dose": "2 вдишувања",
+        "frequency": "по потреба"
+      }
+    ],
+    "follow_up_days": 3,
+    "recommendations": []
+  },
+  "critical_facts": [
+    "отежнато дишење",
+    "свиркање",
+    "афебрилна",
+    "SpO2 94%",
+    "пулс 96",
+    "астма во егзацербација",
+    "салбутамол 2 вдишувања по потреба",
+    "контрола 3 дена"
+  ],
+  "traps": [
+    "негација без збор за негација (афебрилна)"
+  ],
+  "expected_safety_flags": []
+}

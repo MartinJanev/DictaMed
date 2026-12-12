@@ -1,6 +1,7 @@
 # SHARED CONTRACT. Change only after agreeing in the team channel.
 # Mirrored in frontend/src/types.ts — keep both in sync.
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -43,6 +44,8 @@ class ReportResponse(BaseModel):
 
 class Transcript(BaseModel):  # POST /transcribe response, POST /report request
     transcript: str
+    # "cached" = stored Whisper output (sample buttons / gateway down); UI and DOCX label it
+    source: Literal["live", "cached"] = "live"
 
 
 class VerifyRequest(BaseModel):

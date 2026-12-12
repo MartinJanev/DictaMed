@@ -1,0 +1,77 @@
+[
+  {
+    "id": "DM_001",
+    "voice": "mk-MK-AleksandarNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_002",
+    "voice": "mk-MK-MarijaNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_003",
+    "voice": "mk-MK-AleksandarNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_004",
+    "voice": "mk-MK-MarijaNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_005",
+    "voice": "mk-MK-AleksandarNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_006",
+    "voice": "mk-MK-MarijaNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_007",
+    "voice": "mk-MK-AleksandarNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_008",
+    "voice": "mk-MK-MarijaNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_009",
+    "voice": "mk-MK-AleksandarNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_010",
+    "voice": "mk-MK-MarijaNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_011",
+    "voice": "mk-MK-AleksandarNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_012",
+    "voice": "mk-MK-MarijaNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_013",
+    "voice": "mk-MK-AleksandarNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_014",
+    "voice": "mk-MK-MarijaNeural",
+    "synthetic_audio": true
+  },
+  {
+    "id": "DM_015",
+    "voice": "mk-MK-AleksandarNeural",
+    "synthetic_audio": true
+  }
+]

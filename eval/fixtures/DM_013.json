@@ -1,0 +1,55 @@
+{
+  "id": "DM_013",
+  "language": "mk",
+  "specialty": "gastroenterology",
+  "synthetic": true,
+  "speaker": "Lamp",
+  "audio": "DM_013.wav",
+  "reference_transcript": "Пациент Илија Митревски, 68 години, ЕМБГ 0901958453113. Болка во горниот дел на стомакот и црни столици 2 дена. Редовно зема варфарин. Хемоглобин 98 грама на литар. Се сомневам на крварење од горниот гастроинтестинален тракт. Препорачана итна гастроскопија.",
+  "gold_report": {
+    "patient_name": "Илија Митревски",
+    "age": 68,
+    "symptoms": [
+      "болка во горниот дел на стомакот",
+      "црни столици"
+    ],
+    "negated_findings": [],
+    "duration_days": 2,
+    "fever": null,
+    "temperature_c": null,
+    "spo2": null,
+    "heart_rate": null,
+    "blood_pressure": null,
+    "lab_values": [
+      {
+        "name": "хемоглобин",
+        "value": 98,
+        "unit": "g/L"
+      }
+    ],
+    "allergies": [],
+    "current_medications": [
+      "варфарин"
+    ],
+    "diagnosis": "сомнение за крварење од горен гастроинтестинален тракт",
+    "therapy": [],
+    "follow_up_days": null,
+    "recommendations": [
+      "итна гастроскопија"
+    ]
+  },
+  "critical_facts": [
+    "епигастрична болка",
+    "црни столици",
+    "2 дена",
+    "зема варфарин",
+    "хемоглобин 98 g/L",
+    "сомнение за ГИ крварење",
+    "итна гастроскопија"
+  ],
+  "traps": [
+    "нема терапија → LLM не смее да измисли",
+    "варфарин е тековен лек, не терапија"
+  ],
+  "expected_safety_flags": []
+}

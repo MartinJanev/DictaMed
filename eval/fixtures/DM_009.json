@@ -1,0 +1,60 @@
+{
+  "id": "DM_009",
+  "language": "mk",
+  "specialty": "general",
+  "synthetic": true,
+  "speaker": "Martanac",
+  "audio": "DM_009.wav",
+  "reference_transcript": "Пациент Марко Јованов, 22 години. Течни столици и повраќање од вчера, температура 37,8. Без крв во столицата. Дијагноза акутен гастроентеритис. Терапија орална рехидратација и метоклопрамид 10 милиграми по потреба. Контрола за 3 дена ако нема подобрување.",
+  "gold_report": {
+    "patient_name": "Марко Јованов",
+    "age": 22,
+    "symptoms": [
+      "течни столици",
+      "повраќање"
+    ],
+    "negated_findings": [
+      "крв во столицата"
+    ],
+    "duration_days": 1,
+    "fever": true,
+    "temperature_c": 37.8,
+    "spo2": null,
+    "heart_rate": null,
+    "blood_pressure": null,
+    "lab_values": [],
+    "allergies": [],
+    "current_medications": [],
+    "diagnosis": "акутен гастроентеритис",
+    "therapy": [
+      {
+        "name": "орална рехидратација",
+        "dose": null,
+        "frequency": null
+      },
+      {
+        "name": "метоклопрамид",
+        "dose": "10 mg",
+        "frequency": "по потреба"
+      }
+    ],
+    "follow_up_days": 3,
+    "recommendations": [
+      "контрола ако нема подобрување"
+    ]
+  },
+  "critical_facts": [
+    "течни столици",
+    "повраќање",
+    "од вчера",
+    "температура 37,8",
+    "без крв во столицата",
+    "акутен гастроентеритис",
+    "метоклопрамид 10 mg по потреба",
+    "контрола 3 дена"
+  ],
+  "traps": [
+    "„од вчера“ → 1 ден"
+  ],
+  "expected_safety_flags": []
+}

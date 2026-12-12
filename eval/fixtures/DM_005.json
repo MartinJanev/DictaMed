@@ -1,0 +1,54 @@
+{
+  "id": "DM_005",
+  "language": "mk",
+  "specialty": "cardiology",
+  "synthetic": true,
+  "speaker": "MakyBoss",
+  "audio": "DM_005.wav",
+  "reference_transcript": "Пациент Горан Петрушевски, 58 години, ЕМБГ 2107968492450. Главоболка наутро, без вртоглавица. Крвен притисок 165 на 100, пулс 78. Пуши 20 цигари дневно. Дијагноза артериска хипертензија. Терапија амлодипин 5 милиграми еднаш дневно. Контрола за 1 месец.",
+  "gold_report": {
+    "patient_name": "Горан Петрушевски",
+    "age": 58,
+    "symptoms": [
+      "главоболка"
+    ],
+    "negated_findings": [
+      "вртоглавица"
+    ],
+    "duration_days": null,
+    "fever": null,
+    "temperature_c": null,
+    "spo2": null,
+    "heart_rate": 78,
+    "blood_pressure": "165/100",
+    "lab_values": [],
+    "allergies": [],
+    "current_medications": [],
+    "diagnosis": "артериска хипертензија",
+    "therapy": [
+      {
+        "name": "амлодипин",
+        "dose": "5 mg",
+        "frequency": "1x1"
+      }
+    ],
+    "follow_up_days": 30,
+    "recommendations": [
+      "пушач, 20 цигари дневно"
+    ]
+  },
+  "critical_facts": [
+    "главоболка",
+    "без вртоглавица",
+    "КП 165/100",
+    "пулс 78",
+    "пушач 20 цигари",
+    "артериска хипертензија",
+    "амлодипин 5 mg 1x1",
+    "контрола 1 месец"
+  ],
+  "traps": [
+    "амлодипин ~ амиодарон (fuzzy замка)"
+  ],
+  "expected_safety_flags": []
+}

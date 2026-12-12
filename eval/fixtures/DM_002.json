@@ -1,0 +1,55 @@
+{
+  "id": "DM_002",
+  "language": "mk",
+  "specialty": "cardiology",
+  "synthetic": true,
+  "speaker": "MakyBoss",
+  "audio": "DM_002.wav",
+  "reference_transcript": "Пациентка Марија Стојановска, 67 години. Пријавува палпитации и замор 2 недели, негира болка во градите. Крвен притисок 150 на 95, пулс 104, неправилен. Без алергии на лекови. Дијагноза атријална фибрилација. Терапија бисопролол 5 милиграми еднаш дневно. Контрола за 14 дена.",
+  "gold_report": {
+    "patient_name": "Марија Стојановска",
+    "age": 67,
+    "symptoms": [
+      "палпитации",
+      "замор"
+    ],
+    "negated_findings": [
+      "болка во градите"
+    ],
+    "duration_days": 14,
+    "fever": null,
+    "temperature_c": null,
+    "spo2": null,
+    "heart_rate": 104,
+    "blood_pressure": "150/95",
+    "lab_values": [],
+    "allergies": [],
+    "current_medications": [],
+    "diagnosis": "атријална фибрилација",
+    "therapy": [
+      {
+        "name": "бисопролол",
+        "dose": "5 mg",
+        "frequency": "1x1"
+      }
+    ],
+    "follow_up_days": 14,
+    "recommendations": []
+  },
+  "critical_facts": [
+    "палпитации",
+    "замор",
+    "негира болка во градите",
+    "КП 150/95",
+    "пулс 104",
+    "без алергии",
+    "атријална фибрилација",
+    "бисопролол 5 mg 1x1",
+    "контрола 14 дена"
+  ],
+  "traps": [
+    "негација (негира)",
+    "без алергии → празна листа"
+  ],
+  "expected_safety_flags": []
+}

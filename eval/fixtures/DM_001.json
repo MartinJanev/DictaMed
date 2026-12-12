@@ -1,0 +1,54 @@
+{
+  "id": "DM_001",
+  "language": "mk",
+  "specialty": "pulmonology",
+  "synthetic": true,
+  "speaker": "Lamp",
+  "audio": "DM_001.wav",
+  "reference_transcript": "Пациент Петар Николовски, ЕМБГ 1403979451238. Се жали на кашлица 5 дена, нема покачена температура. Сатурација 96 проценти, пулс 82. Алергија на пеницилин. Дијагноза акутен бронхитис. Терапија ацетилцистеин 600 милиграми еднаш дневно. Контрола за 7 дена.",
+  "gold_report": {
+    "patient_name": "Петар Николовски",
+    "age": null,
+    "symptoms": [
+      "кашлица"
+    ],
+    "negated_findings": [],
+    "duration_days": 5,
+    "fever": false,
+    "temperature_c": null,
+    "spo2": 96,
+    "heart_rate": 82,
+    "blood_pressure": null,
+    "lab_values": [],
+    "allergies": [
+      "пеницилин"
+    ],
+    "current_medications": [],
+    "diagnosis": "акутен бронхитис",
+    "therapy": [
+      {
+        "name": "ацетилцистеин",
+        "dose": "600 mg",
+        "frequency": "1x1"
+      }
+    ],
+    "follow_up_days": 7,
+    "recommendations": []
+  },
+  "critical_facts": [
+    "кашлица",
+    "5 дена",
+    "нема покачена температура",
+    "SpO2 96%",
+    "пулс 82",
+    "алергија на пеницилин",
+    "акутен бронхитис",
+    "ацетилцистеин 600 mg 1x1",
+    "контрола 7 дена"
+  ],
+  "traps": [
+    "негација (нема температура)",
+    "ЕМБГ за псевдонимизација"
+  ],
+  "expected_safety_flags": []
+}

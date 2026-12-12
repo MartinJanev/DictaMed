@@ -1,0 +1,58 @@
+{
+  "id": "DM_003",
+  "language": "mk",
+  "specialty": "general",
+  "synthetic": true,
+  "speaker": "Martanac",
+  "audio": "DM_003.wav",
+  "reference_transcript": "Пациент Стефан Илиевски, ЕМБГ 0211990410870. Болки во грлото и температура 38,5 3 дена. Алергија на пеницилин. Тонзилите се хиперемични, без гноен ексудат. Дијагноза акутен тонзилитис. Терапија амоксицилин 500 милиграми 3 пати дневно 7 дена. Контрола по потреба.",
+  "gold_report": {
+    "patient_name": "Стефан Илиевски",
+    "age": null,
+    "symptoms": [
+      "болки во грлото"
+    ],
+    "negated_findings": [
+      "гноен ексудат"
+    ],
+    "duration_days": 3,
+    "fever": true,
+    "temperature_c": 38.5,
+    "spo2": null,
+    "heart_rate": null,
+    "blood_pressure": null,
+    "lab_values": [],
+    "allergies": [
+      "пеницилин"
+    ],
+    "current_medications": [],
+    "diagnosis": "акутен тонзилитис",
+    "therapy": [
+      {
+        "name": "амоксицилин",
+        "dose": "500 mg",
+        "frequency": "3x1"
+      }
+    ],
+    "follow_up_days": null,
+    "recommendations": [
+      "контрола по потреба"
+    ]
+  },
+  "critical_facts": [
+    "болки во грлото",
+    "температура 38,5",
+    "3 дена",
+    "алергија на пеницилин",
+    "без гноен ексудат",
+    "акутен тонзилитис",
+    "амоксицилин 500 mg 3x1"
+  ],
+  "traps": [
+    "ДЕМО: амоксицилин е пеницилин → ALLERGY_CONFLICT",
+    "децимална запирка 38,5"
+  ],
+  "expected_safety_flags": [
+    "ALLERGY_CONFLICT"
+  ]
+}
