@@ -87,10 +87,6 @@ def facts(transcript, **report):
     return client.post("/verify", json=body).json()["facts"]
 
 
-def gap(reason):
-    return pytest.mark.xfail(strict=True, reason=f"verify.py (Member 3): {reason}")
-
-
 def test_omitted_symptom_is_flagged_and_blocks_export():
     text, report = "Пациентот има кашлица и главоболка.", {**EMPTY, "symptoms": ["кашлица"]}
     found = facts(text, **report)
@@ -104,20 +100,17 @@ def test_omitted_throat_pain_is_flagged():
     assert any(f["field"].startswith("symptoms") and f["status"] != "SUPPORTED" for f in found)
 
 
-@gap("38 in the next sentence is not read, so 39 gets „без бројка и единица“")
 def test_temperature_in_the_next_sentence_contradicts():
     text = "Покачана телесна температура. 38 степени Целзиусови во последните три дена."
     found = facts(text, temperature_c=39)
     assert {f["status"] for f in found if f["field"] == "temperature_c"} == {"CONTRADICTED"}
 
 
-@gap("„симптоматска терапија“ is not a drug, but medications is MISSING")
 def test_symptomatic_therapy_is_not_a_missing_drug():
     found = facts("Се препорачува симптоматска терапија и одмор.", medications=None)
     assert not any(f["field"] == "medications" and f["status"] == "MISSING" for f in found)
 
 
-@gap("an ASR-garbled diagnosis is CONTRADICTED, better REVIEW_REQUIRED (possible ASR error)")
 def test_asr_garbled_diagnosis_needs_review():
     found = facts("Работна дијагноза: Акутерингитис.", diagnosis="акутен фарингитис")
     assert {f["status"] for f in found if f["field"] == "diagnosis"} == {"REVIEW_REQUIRED"}

@@ -81,11 +81,13 @@ NUMERIC = {
 _BARE_END = r"(?![.,]?\d)(?!\s*(?:ден|дни|недел|месец|час|год))"
 BARE = {"pulse_bpm": rf"\bпулс\w*\s+({N}){_BARE_END}",
         "temperature_c": rf"\bтемператур\w*\s+({N}){_BARE_END}"}
+# „Покачена температура. 38 степени …“: the parameter, then its number + unit opening the next sentence.
+NEXT = {"temperature_c": rf"^({N})\s*(?:степен|°)", "spo2": rf"^({N})\s*%", "pulse_bpm": rf"^({N})\s*удар"}
 # The sentence a non-numeric field is dictated in. A drug in an allergy sentence is not a medication.
 ANCHOR = {
     "fever": r"температур|треск|фебрил",
     "allergies": r"алерг",
-    "medications": rf"^(?!.*алерг).*(?:терапиј|{'|'.join(DRUGS)})",
+    "medications": rf"^(?!.*алерг).*(?:(?<!симптоматска )терапиј|{'|'.join(DRUGS)})",  # „симптоматска терапија“ names no drug
     "therapy": r"терапиј",
     "diagnosis": r"дијагноз",
 }
@@ -199,6 +201,12 @@ def check_numeric(field, value, sents) -> Fact:
                     return fact(field, value, Status.SUPPORTED, s, unit=unit)
                 return fact(field, value, Status.CONTRADICTED, s, f"транскрипт: {m[group]} {unit}", unit)
     if keyword and (s := find(sents, keyword)):
+        after = sents[sents.index(s) + 1:sents.index(s) + 2]
+        if field in NEXT and after and (m := re.search(NEXT[field], after[0][3])):
+            if num(m[1]) != num(value):
+                return fact(field, value, Status.CONTRADICTED, after[0], f"транскрипт: {m[1]} {unit}", unit)
+            # Never SUPPORTED across sentences: the number may belong to something else. The doctor confirms.
+            return fact(field, value, Status.REVIEW_REQUIRED, after[0], "бројката е во следната реченица", unit)
         return fact(field, value, Status.REVIEW_REQUIRED, s, "параметарот е спомнат, но без бројка и единица", unit)
     return fact(field, value, Status.UNSUPPORTED, reason="нема доказ во транскриптот", unit=unit)
 
@@ -257,6 +265,10 @@ def check_entity(field, value, sents) -> Fact:
                         f"„{sus[0]}“ не е познат лек, можна грешка при препознавање: „{sus[1]}“?")
         return fact(field, value, Status.SUPPORTED, s)
     if anchor:  # the field is dictated, but with a different entity (пеницилин -> аспирин)
+        said = re.split(r"дијагноз\w*", anchor[3])[-1]
+        if base == "diagnosis" and fuzz.ratio(v.replace(" ", ""), re.sub(r"\W", "", said)) >= 80:
+            # „Акутерингитис“ for „акутен фарингитис“: Whisper broke the term; flag, never decide which is right.
+            return fact(field, value, Status.REVIEW_REQUIRED, anchor, "можна грешка при препознавање на говорот")
         return fact(field, value, Status.CONTRADICTED, anchor, "транскриптот вели друго")
     if hits:
         return fact(field, value, Status.REVIEW_REQUIRED, s, "делумно совпаѓање")
