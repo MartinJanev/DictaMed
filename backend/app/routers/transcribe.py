@@ -11,17 +11,20 @@ Response: Transcript {transcript, source}
                      - as a fallback when the gateway fails and a sample_id was sent
 
 Limits (public link, shared team key): audio at most 5 MB and 60 s -> 413;
-live transcriptions per IP -> 429 with Retry-After. Sample buttons are not rate limited.
+live transcriptions per IP (5/min) -> 429 with Retry-After; one Whisper call at a time, a caller
+waiting over 45 s gets 503 (or the cache). Sample buttons are not rate limited.
 """
 import os
 import re
 import subprocess
 import tempfile
+import threading
 import wave
 from pathlib import Path
 from shutil import which
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from app import vezilka
 from app.ratelimit import RateLimit
@@ -36,10 +39,18 @@ WINDOW_S = 30   # Whisper listens in 30 s windows
 CHUNK_S = 28
 MAX_BYTES = int(os.environ.get("MAX_AUDIO_BYTES", 5 * 1024 * 1024))
 MAX_SECONDS = int(os.environ.get("MAX_AUDIO_SECONDS", 60))
-LIVE_LIMIT = RateLimit(int(os.environ.get("TRANSCRIBE_PER_MINUTE", 10)), 60)
+LIVE_LIMIT = RateLimit(int(os.environ.get("TRANSCRIBE_PER_MINUTE", 5)), 60)
+# One Whisper call at a time per process (the team key is shared). In memory: RepoRun runs one
+# container with one uvicorn worker; more workers would each get their own semaphore.
+WHISPER_SLOT = threading.Semaphore(1)
+WHISPER_WAIT_S = float(os.environ.get("WHISPER_WAIT_S", 45))
 
 
 class AudioTooLong(Exception):
+    pass
+
+
+class WhisperBusy(Exception):
     pass
 
 
@@ -95,7 +106,12 @@ def transcribe_audio(data: bytes, filename: str) -> str:
         duration = _to_wav(src, wav)
         if duration > MAX_SECONDS:
             raise AudioTooLong
-        return " ".join(whisper(p) for p in _chunks(wav, duration, tmp)).strip()
+        if not WHISPER_SLOT.acquire(timeout=WHISPER_WAIT_S):
+            raise WhisperBusy
+        try:
+            return " ".join(whisper(p) for p in _chunks(wav, duration, tmp)).strip()
+        finally:
+            WHISPER_SLOT.release()
 
 
 @router.post("/transcribe")
@@ -115,9 +131,16 @@ async def transcribe(request: Request, audio: UploadFile | None = File(None),
     if len(data) > MAX_BYTES:
         raise HTTPException(413, f"Аудиото е поголемо од {MAX_BYTES // (1024 * 1024)} MB")
     try:
-        return Transcript(transcript=transcribe_audio(data, audio.filename or "audio.webm"), source="live")
+        # in a worker thread: a slow Whisper call must not block the sample buttons of other users
+        text = await run_in_threadpool(transcribe_audio, data, audio.filename or "audio.webm")
+        return Transcript(transcript=text, source="live")
     except AudioTooLong:
         raise HTTPException(413, f"Аудиото е подолго од {MAX_SECONDS} s. Диктирајте пократко.")
+    except WhisperBusy:
+        if cached is not None:
+            return Transcript(transcript=cached, source="cached")
+        raise HTTPException(503, "Друга транскрипција е во тек. Обидете се повторно за момент.",
+                            headers={"Retry-After": "10"})
     except Exception as e:
         if cached is not None:  # gateway busy or down -> stored result, labelled as cached
             return Transcript(transcript=cached, source="cached")

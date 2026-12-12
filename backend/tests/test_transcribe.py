@@ -101,3 +101,17 @@ def test_live_rate_limit_per_ip(monkeypatch):
 def test_sample_buttons_are_not_rate_limited(monkeypatch):
     monkeypatch.setattr(tr.LIVE_LIMIT, "limit", 0)
     assert client.post("/transcribe", data={"sample_id": "DM_001"}).status_code == 200
+
+
+def test_whisper_busy_is_503(monkeypatch):
+    monkeypatch.setattr(tr, "whisper", lambda p: "не смее да се повика")
+    monkeypatch.setattr(tr, "WHISPER_WAIT_S", 0.01)
+    assert tr.WHISPER_SLOT.acquire(timeout=1)  # another transcription holds the slot
+    try:
+        r = client.post("/transcribe", files={"audio": ("a.webm", tone(1), "audio/webm")})
+        assert r.status_code == 503 and "Retry-After" in r.headers
+        r = client.post("/transcribe", files={"audio": ("a.webm", tone(1), "audio/webm")},
+                        data={"sample_id": "DM_001"})
+        assert r.json()["source"] == "cached"
+    finally:
+        tr.WHISPER_SLOT.release()

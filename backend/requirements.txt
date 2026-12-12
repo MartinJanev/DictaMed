@@ -7,3 +7,4 @@ rapidfuzz
 python-docx
 pytest
 httpx
+imageio-ffmpeg  # ffmpeg for tests on machines without a system ffmpeg; Docker uses apt ffmpeg
