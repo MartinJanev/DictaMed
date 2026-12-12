@@ -9,6 +9,9 @@ Response: Transcript {transcript, source}
     source="cached"  stored Whisper output from samples/cache/DM_00x.txt:
                      - always for a sample button without audio (the jury never waits in the gateway queue)
                      - as a fallback when the gateway fails and a sample_id was sent
+
+Limits (public link, shared team key): audio at most 5 MB and 60 s -> 413;
+live transcriptions per IP -> 429 with Retry-After. Sample buttons are not rate limited.
 """
 import os
 import re
@@ -18,9 +21,10 @@ import wave
 from pathlib import Path
 from shutil import which
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from app import vezilka
+from app.ratelimit import RateLimit
 from app.samples import ROOT
 from app.schema import Transcript
 
@@ -30,6 +34,13 @@ CACHE = ROOT / "samples" / "cache"
 ASR_MODEL = os.environ.get("ASR_MODEL", "whisper")
 WINDOW_S = 30   # Whisper listens in 30 s windows
 CHUNK_S = 28
+MAX_BYTES = int(os.environ.get("MAX_AUDIO_BYTES", 5 * 1024 * 1024))
+MAX_SECONDS = int(os.environ.get("MAX_AUDIO_SECONDS", 60))
+LIVE_LIMIT = RateLimit(int(os.environ.get("TRANSCRIBE_PER_MINUTE", 10)), 60)
+
+
+class AudioTooLong(Exception):
+    pass
 
 
 def cached_transcript(sample_id: str | None) -> str | None:
@@ -51,7 +62,8 @@ def _ffmpeg() -> str:
 
 
 def _to_wav(src: Path, dst: Path) -> float:
-    subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(src),
+    # -t: decode at most just past the limit, so a small file with hours of audio costs nothing
+    subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(src), "-t", str(MAX_SECONDS + 1),
                     "-ar", "16000", "-ac", "1", "-sample_fmt", "s16", str(dst)], check=True)
     with wave.open(str(dst)) as w:
         return w.getnframes() / w.getframerate()
@@ -81,11 +93,14 @@ def transcribe_audio(data: bytes, filename: str) -> str:
         src.write_bytes(data)
         wav = tmp / "audio.wav"
         duration = _to_wav(src, wav)
+        if duration > MAX_SECONDS:
+            raise AudioTooLong
         return " ".join(whisper(p) for p in _chunks(wav, duration, tmp)).strip()
 
 
 @router.post("/transcribe")
-async def transcribe(audio: UploadFile | None = File(None), sample_id: str | None = Form(None)) -> Transcript:
+async def transcribe(request: Request, audio: UploadFile | None = File(None),
+                     sample_id: str | None = Form(None)) -> Transcript:
     cached = cached_transcript(sample_id)
 
     if audio is None:
@@ -93,11 +108,16 @@ async def transcribe(audio: UploadFile | None = File(None), sample_id: str | Non
             raise HTTPException(400, "No audio and no cached sample for this sample_id")
         return Transcript(transcript=cached, source="cached")
 
-    data = await audio.read()
+    LIVE_LIMIT.check(request)
+    data = await audio.read(MAX_BYTES + 1)
     if not data:
         raise HTTPException(400, "Empty audio file")
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, f"Аудиото е поголемо од {MAX_BYTES // (1024 * 1024)} MB")
     try:
         return Transcript(transcript=transcribe_audio(data, audio.filename or "audio.webm"), source="live")
+    except AudioTooLong:
+        raise HTTPException(413, f"Аудиото е подолго од {MAX_SECONDS} s. Диктирајте пократко.")
     except Exception as e:
         if cached is not None:  # gateway busy or down -> stored result, labelled as cached
             return Transcript(transcript=cached, source="cached")
