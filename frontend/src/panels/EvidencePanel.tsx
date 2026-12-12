@@ -2,16 +2,30 @@
 // App.tsx re-runs /verify after every report edit; confirmations reset with each new set of facts.
 import { useEffect, useState } from "react";
 import type { Fact, Report, Status, TranscriptSource } from "../api";
-import "./EvidencePanel.css";
 
-// Icon + label, never colour alone (colour-blind doctors); colours live in EvidencePanel.css by data-status.
-const LABEL: Record<Status, [string, string]> = {
-  SUPPORTED: ["✓", "Потврдено во транскриптот"],
-  CONTRADICTED: ["✕", "Противречи на транскриптот"],
-  UNSUPPORTED: ["!", "Нема доказ"],
-  MISSING: ["!", "Испуштено од извештајот"],
-  REVIEW_REQUIRED: ["?", "Потребна проверка"],
+// Display only: plain Macedonian labels; the status codes stay in the data and the title attribute.
+const STATUS: Record<Status, string> = {
+  SUPPORTED: "Потврдено во диктатот",
+  CONTRADICTED: "Противречи на диктатот",
+  UNSUPPORTED: "Нема доказ",
+  MISSING: "Испуштено од извештајот",
+  REVIEW_REQUIRED: "Потребна проверка",
 };
+const FIELD: Record<string, string> = {
+  symptoms: "Симптоми", duration_days: "Траење (дена)", fever: "Треска", temperature_c: "Температура",
+  spo2: "Сатурација", pulse_bpm: "Пулс", bp_systolic: "Систолен притисок", bp_diastolic: "Дијастолен притисок",
+  allergies: "Алергии", medications: "Лекови", recommendations: "Препораки", follow_up_days: "Контрола по (дена)",
+  diagnosis: "Дијагноза", therapy: "Терапија",
+};
+const PART: Record<string, string> = { name: "име", dose: "доза", unit: "единица", frequency: "честота" };
+
+function label(field: string) {
+  const m = field.match(/^(\w+)(?:\[(\d+)\])?(?:\.(\w+))?$/);
+  if (!m) return field;
+  const base = m[1] === "medications" && m[2] !== undefined ? `Лек ${+m[2] + 1}` : FIELD[m[1]] ?? m[1];
+  if (m[3]) return `${base} · ${PART[m[3]] ?? m[3]}`;
+  return m[2] !== undefined && m[1] !== "medications" ? `${base} · ${+m[2] + 1}` : base;
+}
 
 interface Props {
   transcript: string;
@@ -24,7 +38,8 @@ interface Props {
   onSelect?: (span: [number, number] | null) => void; // 3.3: click a fact -> App marks its evidence in the transcript
 }
 
-const show = (v: Fact["value"]) => (Array.isArray(v) ? "[] (експлицитно нема)" : String(v));
+const show = (v: Fact["value"]) =>
+  Array.isArray(v) ? "изречно нема" : v === true ? "да" : v === false ? "не" : v == null ? "—" : String(v);
 
 export default function EvidencePanel({
   transcript, report, facts, transcriptSource = "live", injectError, onInjectError, doctorProfile, onSelect,
@@ -46,10 +61,13 @@ export default function EvidencePanel({
   const empty = !!report && Object.values(report).every((v) => v == null); // the server refuses it too (409)
   const has = (...s: Status[]) => facts.some((f) => s.includes(f.status));
   const overall: [string, string] | null = !report ? null
-    : empty ? ["bad", "✕ Празен извештај"]
-    : has("CONTRADICTED", "MISSING") ? ["bad", "✕ Неусогласен со диктатот: противречност или испуштен факт"]
-    : has("UNSUPPORTED", "REVIEW_REQUIRED") ? ["warn", "? Потребна е проверка"]
-    : ["ok", "✓ Усогласен со диктатот"];
+    : empty ? ["bad", "Празен извештај"]
+    : has("CONTRADICTED", "MISSING") ? ["bad", "Неусогласен со диктатот: противречност или испуштен факт"]
+    : has("UNSUPPORTED", "REVIEW_REQUIRED") ? ["warn", "Потребна е проверка"]
+    : ["ok", "Усогласен со диктатот"];
+  const counts = (Object.keys(STATUS) as Status[])
+    .map((st) => [st, facts.filter((f) => f.status === st).length] as const)
+    .filter(([, n]) => n > 0);
   const pending = facts.filter((f) => f.status !== "SUPPORTED" && !acknowledged.includes(f.field)).length;
 
   async function exportDocx() {
@@ -76,58 +94,75 @@ export default function EvidencePanel({
   }
 
   return (
-    <section className="dm-evidence">
-      <h2>Докази</h2>
-      <label className="dm-check">
-        <input type="checkbox" checked={injectError} onChange={(e) => onInjectError(e.target.checked)} />
-        Внеси грешка (симулирана, само за демо)
-      </label>
-      {injectError && (
-        <p className="dm-injected">СИМУЛИРАНА ГРЕШКА: резултатите се означени source: injected</p>
-      )}
-      {overall && (
-        <p role="status" className="dm-overall" data-tone={overall[0]}>
-          <b>{overall[1]}</b>
-          <br /><small>Проверка наспроти транскриптот, не медицинска проценка.</small>
-        </p>
-      )}
-      <ul className="dm-facts">
-        {facts.map((f) => (
-          <li key={f.field} data-status={f.status} onClick={() => onSelect?.(f.span ?? null)}
-              style={{ cursor: onSelect ? "pointer" : undefined }}>
-            <div className="dm-fact-head">
-              <span className="dm-badge" title={f.status}>
-                <span aria-hidden="true">{LABEL[f.status][0]}</span> {LABEL[f.status][1]}
-              </span>
-              <code>{f.status}</code>
+    <section className="dm-panel">
+      <header className="dm-panel-head">
+        <span className="dm-step">3</span><h2>Проверка и одобрување</h2>
+      </header>
+      <div className="dm-panel-body">
+        <label className="dm-toggle">
+          <input type="checkbox" checked={injectError} onChange={(e) => onInjectError(e.target.checked)} />
+          Внеси грешка (симулирана, само за демо)
+        </label>
+        {injectError && <p className="dm-sim">Симулирана грешка: резултатите се означени како внесена грешка.</p>}
+        {!report && <p className="dm-empty" style={{ marginTop: 12 }}>Наодите ќе се проверат кога ќе има извештај.</p>}
+        {overall && (
+          <div role="status" className={"dm-overall " + overall[0]}>
+            <div>
+              <b>{overall[1]}</b>
+              <small>Проверка наспроти транскриптот, не медицинска проценка.</small>
             </div>
-            <div><b>{f.field}</b>: {show(f.value)}{f.unit && ` ${f.unit}`}</div>
-            {f.evidence && <div className="dm-evidence-text">„{f.evidence}“</div>}
-            {f.reason && f.status !== "SUPPORTED" && <div className="dm-reason">{f.reason}</div>}
-            {f.status !== "SUPPORTED" && (
-              <label className="dm-check">
-                <input
-                  type="checkbox"
-                  checked={acknowledged.includes(f.field)}
-                  onChange={(e) =>
-                    setAcknowledged((a) => (e.target.checked ? [...a, f.field] : a.filter((x) => x !== f.field)))
-                  }
-                />
-                Потврдувам
-              </label>
-            )}
-          </li>
-        ))}
-      </ul>
-      {doctorProfile
-        ? <p className="dm-signer">{doctorProfile}</p>
-        : <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />}
-      <button className="dm-approve" disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
-        Одобри и извези DOCX
-      </button>
-      {pending > 0 && <p><small>Потврди ги означените полиња ({pending}) пред извоз.</small></p>}
-      {error && <p role="alert" className="dm-error">{error}</p>}
-      {sha && <footer><small>Број на извештај: <code>{reportId}</code> · SHA-256: <code>{sha}</code></small></footer>}
+          </div>
+        )}
+        {counts.length > 0 && (
+          <div className="dm-counts">
+            {counts.map(([st, n]) => <span key={st} className={"dm-badge st-" + st}>{STATUS[st]}: {n}</span>)}
+          </div>
+        )}
+        <ul className="dm-facts">
+          {facts.map((f) => (
+            <li key={f.field} className={"dm-fact st-" + f.status} onClick={() => onSelect?.(f.span ?? null)}
+                title={f.evidence ? "Клик за да се означи доказот во транскриптот" : undefined}>
+              <div className="dm-fact-top">
+                <span className="dm-fact-field">{label(f.field)}</span>
+                <span className="dm-fact-value">{show(f.value)}{f.unit && ` ${f.unit}`}</span>
+                <span className={"dm-badge st-" + f.status} title={f.status}>{STATUS[f.status]}</span>
+              </div>
+              {f.evidence && <div className="dm-fact-evidence">„{f.evidence}“</div>}
+              {f.reason && f.status !== "SUPPORTED" && (
+                <div className={"dm-fact-reason dm-reason-" + f.status}>{f.reason}</div>
+              )}
+              {f.status !== "SUPPORTED" && (
+                <label className="dm-fact-ack" onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    checked={acknowledged.includes(f.field)}
+                    onChange={(e) =>
+                      setAcknowledged((a) => (e.target.checked ? [...a, f.field] : a.filter((x) => x !== f.field)))
+                    }
+                  />
+                  Прегледав, потврдувам
+                </label>
+              )}
+            </li>
+          ))}
+        </ul>
+        <div className="dm-sign">
+          {doctorProfile
+            ? <div className="dm-signer"><b>Одобрува</b>{"\n"}{doctorProfile}</div>
+            : <input placeholder="Име на доктор" value={doctor} onChange={(e) => setDoctor(e.target.value)} />}
+          {pending > 0 && <p className="dm-pending">Потврдете ги означените полиња ({pending}) пред извоз.</p>}
+          <button className="dm-btn dm-btn-primary dm-btn-block"
+                  disabled={!report || empty || !signer.trim() || pending > 0} onClick={exportDocx}>
+            Одобри и извези DOCX
+          </button>
+          {error && <p role="alert" className="dm-alert">{error}</p>}
+          {sha && (
+            <div className="dm-receipt">
+              Извештајот е одобрен. Број: <code>{reportId}</code><br />SHA-256: <code>{sha}</code>
+            </div>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

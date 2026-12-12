@@ -90,12 +90,17 @@ function Medicines({ value, change }: {
 }
 
 export default function ReportPanel({ report, source, transcript, onChange }: Props) {
-  if (!report) return <section className="dm-report">
-    <h2>Извештај</h2><p>По обработката на диктатот, тука ќе можете да ги уредите наодите.</p>
+  if (!report) return <section className="dm-panel dm-report">
+    <header className="dm-panel-head"><span className="dm-step">2</span><h2>Извештај</h2></header>
+    <div className="dm-panel-body">
+      <p className="dm-empty">По обработката на диктатот, тука ќе можете да ги уредите наодите.</p>
+    </div>
   </section>;
   const update = (patch: Partial<Report>) => onChange({ ...report, ...patch });
-  return <section className="dm-report">
-    <header><h2>Извештај</h2><ReportSource source={source} /></header>
+  return <section className="dm-panel dm-report">
+    <header className="dm-panel-head"><span className="dm-step">2</span><h2>Извештај</h2>
+      <span className="dm-head-right"><ReportSource source={source} /></span></header>
+    <div className="dm-panel-body">
     {source === "rules" && <p className="dm-warning">Проверете ги имињата и дозите на лековите со диктатот.</p>}
     <p>Секоја промена повторно се проверува. Празно поле значи дека податокот не е споменат.</p>
     {transcript && <Terminology key={transcript} transcript={transcript} />}
@@ -137,5 +142,6 @@ export default function ReportPanel({ report, source, transcript, onChange }: Pr
       <ListField label="Препораки" value={report.recommendations}
         change={recommendations => update({ recommendations })} />
     </fieldset>
+    </div>
   </section>;
 }

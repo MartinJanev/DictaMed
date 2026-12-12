@@ -17,8 +17,8 @@ export default function DoctorProfile({ value, onChange }: Props) {
             <circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 7 0 0 1 16 0v2" />
           </svg>
         </span>
-        <div><strong>{doctor.specialty}</strong>
-          <small>{doctor.id} · {doctor.license} · {doctor.city}</small>
+        <div><strong>{doctor.name}</strong>
+          <small>{doctor.specialty} · {doctor.license} · {doctor.city}</small>
         </div>
         <span className="dm-profile-demo">Демо профил, не автентикација</span>
       </div>
